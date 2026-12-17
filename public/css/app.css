@@ -1,0 +1,81 @@
+/* Base, layout, navigation, cards, KPIs, motion. Components live in components/*.css. */
+html, body { background: var(--canvas); color: var(--ink); }
+body { font-family: var(--font); font-size: 14px; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 6px; }
+.skip-link { position: absolute; left: -999px; top: 8px; z-index: 3000; background: #fff; padding: 8px 14px; border-radius: 8px; }
+.skip-link:focus { left: 8px; }
+.text-muted { color: var(--muted) !important; }
+.btn { position: relative; overflow: hidden; }
+
+/* ---------- top navigation (icon over label) ---------- */
+.app-nav { background: var(--nav-bg); height: 60px; position: sticky; top: 0; z-index: 1030; display: flex; align-items: stretch; padding: 0 12px; gap: 6px; }
+.app-brand { display: flex; align-items: center; gap: 10px; color: #fff; text-decoration: none; padding-right: 14px; margin-right: 4px; border-right: 1px solid rgba(255,255,255,.1); }
+.app-brand:hover { color: #fff; }
+.app-brand .logo { width: 30px; height: 30px; border-radius: 8px; background: linear-gradient(135deg, var(--brand-2), var(--nav-accent)); display: grid; place-items: center; font-weight: 800; }
+.app-brand small { display: block; color: var(--nav-ink); font-size: 11px; line-height: 1; }
+.app-menu { display: flex; gap: 2px; list-style: none; margin: 0; padding: 0; overflow-x: auto; scrollbar-width: none; }
+.app-menu a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; height: 60px; min-width: 74px; padding: 0 10px;
+  color: var(--nav-ink); text-decoration: none; font-size: 12px; position: relative; transition: color .2s; }
+.app-menu a i { font-size: 17px; }
+.app-menu a:hover { color: #fff; }
+.app-menu a[aria-current="page"] { color: var(--nav-active); background: rgba(255,255,255,.07); }
+.app-menu a[aria-current="page"]::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--nav-accent); }
+.app-nav > nav { min-width: 0; }
+.nav-menu-btn { color: #fff; border: 1px solid rgba(255,255,255,.25); display: inline-flex; align-items: center; gap: 6px; height: 38px; }
+.nav-menu-btn:hover, .nav-menu-btn:focus-visible { color: #fff; background: rgba(255,255,255,.08); }
+.nav-menu-btn i { font-size: 20px; }
+.nav-badge { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #d64545; color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; }
+.app-menu .nav-badge { position: absolute; top: 6px; right: 8px; }
+.nav-panel { background: var(--nav-bg); color: #fff; max-width: 300px; }
+.nav-panel .offcanvas-header { border-bottom: 1px solid rgba(255,255,255,.1); }
+.nav-panel-list { list-style: none; margin: 0; padding: 8px 0; }
+.nav-panel-list a { display: flex; align-items: center; gap: 12px; padding: 12px 20px; min-height: 48px; color: var(--nav-ink); text-decoration: none; font-size: 15px; }
+.nav-panel-list a i { font-size: 18px; width: 22px; text-align: center; }
+.nav-panel-list a:hover { color: #fff; background: rgba(255,255,255,.06); }
+.nav-panel-list a[aria-current="page"] { color: var(--nav-active); background: rgba(255,255,255,.08); box-shadow: inset 3px 0 0 var(--nav-accent); }
+.nav-panel-list .nav-badge { margin-left: auto; }
+.nav-panel-foot { border-top: 1px solid rgba(255,255,255,.1); padding: 14px 20px; display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--nav-ink); }
+@media (max-width: 575.98px) { .app-brand { border-right: 0; } .app-brand small { max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
+.app-nav .right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+.icon-btn { position: relative; background: transparent; border: 0; color: var(--nav-ink); font-size: 18px; width: 38px; height: 38px; border-radius: 8px; }
+.icon-btn:hover { background: rgba(255,255,255,.08); color: #fff; }
+.icon-btn .badge { position: absolute; top: 2px; right: -2px; font-size: 10px; }
+.avatar { width: 34px; height: 34px; border-radius: 50%; display: inline-grid; place-items: center; font-weight: 600; font-size: 12px; background: #dfe6ef; color: #2b3a4d; flex: none; }
+.avatar.sm { width: 28px; height: 28px; font-size: 11px; }
+.avatar.brand { background: #2f9e6b; color: #fff; }
+
+/* ---------- page layout ---------- */
+.page { padding: 20px 24px; }
+.page-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+.page-head h1 { font-size: 24px; font-weight: 600; margin: 0; }
+.page-head .sub { color: var(--muted); font-size: 13px; }
+.page-head .actions { margin-left: auto; display: flex; gap: 8px; }
+.cardx { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.cardx .cardx-h { padding: 12px 16px; border-bottom: 1px solid var(--line); font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.cardx .cardx-b { padding: 16px; }
+.kpi { padding: 16px; }
+.kpi .num { font-size: 28px; font-weight: 700; line-height: 1.1; }
+.kpi .lbl { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+.kpi.bad .num { color: var(--danger); }
+.kpi.warn .num { color: var(--warn); }
+.swatch { width: 14px; height: 14px; border-radius: 4px; display: inline-block; vertical-align: -2px; border: 1px solid rgba(0,0,0,.1); }
+.dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; flex: none; }
+.table-x { margin: 0; }
+.table-x thead th { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 600; background: #f7f9fb; }
+.table-x td, .table-x th { padding: 10px 14px; vertical-align: middle; }
+.form-narrow { max-width: 760px; }
+.dev-banner { background: #fff6d6; color: #6b4b00; font-size: 12px; padding: 4px 12px; text-align: center; border-bottom: 1px solid #f1e2a8; }
+
+/* ---------- motion (short, and off when the device asks for reduced motion) ---------- */
+.view-enter { animation: fadeUp .38s var(--ease) both; }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.ripple { position: absolute; border-radius: 50%; transform: scale(0); background: rgba(255,255,255,.45); animation: ripple .55s linear; pointer-events: none; }
+@keyframes ripple { to { transform: scale(4); opacity: 0; } }
+.modal-content { border-radius: 12px; border: 0; box-shadow: 0 20px 60px rgba(10,20,40,.25); }
+.modal.fade .modal-dialog { transform: scale(.96) translateY(8px); transition: transform .25s var(--ease); }
+.modal.show .modal-dialog { transform: none; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+@media (max-width: 900px) { .app-brand small { display: none; } .page { padding: 16px; } }
+
+/* Toasts sit below the top bar so they never cover the menu or account buttons. */
+#toasts { top: 64px !important; z-index: 1090; max-height: calc(100vh - 80px); overflow-y: auto; }

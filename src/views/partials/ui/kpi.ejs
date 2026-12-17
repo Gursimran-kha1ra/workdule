@@ -1,0 +1,5 @@
+<%# include('partials/ui/kpi', { k: { label, value, tone: ''|'warn'|'bad', decimals } }) %>
+<div class="cardx kpi <%= k.tone || '' %>">
+  <div class="num" data-count="<%= k.value %>" data-dec="<%= k.decimals || 0 %>"><%= Number(k.value).toFixed(k.decimals || 0) %></div>
+  <div class="lbl"><%= k.label %></div>
+</div>

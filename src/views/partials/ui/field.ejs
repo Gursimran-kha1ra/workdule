@@ -1,0 +1,50 @@
+<%#
+  Form field. include('partials/ui/field', { f: { name, label, type, value, error, help, required, rows, options, disabled, autocomplete } })
+  Label, help text, error text and aria wiring are correct by default on every form.
+%>
+<% const id = 'f_' + f.name; const helpId = f.help ? id + '_help' : null; const errId = f.error ? id + '_err' : null;
+   const described = [helpId, errId].filter(Boolean).join(' ');
+   const type = f.type || 'text'; const v = f.value == null ? '' : f.value; %>
+<% if (type === 'checkbox') { %>
+<div class="mb-3 form-check">
+  <input class="form-check-input<%= f.error ? ' is-invalid' : '' %>" type="checkbox" id="<%= id %>" name="<%= f.name %>" value="true"
+    <%= (v === true || v === 'true' || v === 'on') ? 'checked' : '' %><% if (f.disabled) { %> disabled<% } %><% if (described) { %> aria-describedby="<%= described %>"<% } %>>
+  <label class="form-check-label" for="<%= id %>"><%= f.label %></label>
+  <% if (f.help) { %><div id="<%= helpId %>" class="form-text"><%= f.help %></div><% } %>
+  <% if (f.error) { %><div id="<%= errId %>" class="invalid-feedback d-block"><%= f.error %></div><% } %>
+</div>
+<% } else if (type === 'checkboxes') { const cur = [].concat(v || []).map(String); %>
+<fieldset class="mb-3"<% if (f.disabled) { %> disabled<% } %><% if (described) { %> aria-describedby="<%= described %>"<% } %>>
+  <legend class="form-label fs-6"><%= f.label %></legend>
+  <% (f.options || []).forEach(function (o, i) { %>
+  <div class="form-check form-check-inline">
+    <input class="form-check-input" type="checkbox" id="<%= id %>_<%= i %>" name="<%= f.name %>" value="<%= o.value %>"<%= cur.includes(String(o.value)) ? ' checked' : '' %>>
+    <label class="form-check-label" for="<%= id %>_<%= i %>"><%= o.label %></label>
+  </div>
+  <% }) %>
+  <% if (!(f.options || []).length) { %><div class="small text-muted">Nothing to choose yet.</div><% } %>
+  <% if (f.help) { %><div id="<%= helpId %>" class="form-text"><%= f.help %></div><% } %>
+  <% if (f.error) { %><div id="<%= errId %>" class="invalid-feedback d-block"><%= f.error %></div><% } %>
+</fieldset>
+<% } else if (type === 'select') { %>
+<%- include('select', { s: f }) %>
+<% } else { %>
+<div class="mb-3">
+  <label for="<%= id %>" class="form-label"><%= f.label %><% if (f.required) { %> <span class="text-danger" aria-hidden="true">*</span><% } %></label>
+  <% if (type === 'money') { %><div class="input-group"><span class="input-group-text">$</span><% } %>
+  <% if (type === 'textarea') { %>
+  <textarea class="form-control<%= f.error ? ' is-invalid' : '' %>" id="<%= id %>" name="<%= f.name %>" rows="<%= f.rows || 3 %>"
+    <% if (f.required) { %>required aria-required="true"<% } %><% if (f.disabled) { %> disabled<% } %><% if (described) { %> aria-describedby="<%= described %>"<% } %><% if (f.error) { %> aria-invalid="true"<% } %>><%= v %></textarea>
+  <% } else { %>
+  <input class="form-control<%= type === 'color' ? ' form-control-color' : '' %><%= f.error ? ' is-invalid' : '' %>" id="<%= id %>" name="<%= f.name %>"
+    type="<%= type === 'money' ? 'number' : type %>" value="<%= v %>"
+    <% if (type === 'money') { %>step="0.01" min="0" inputmode="decimal"<% } %>
+    <% if (type === 'number') { %>step="1" inputmode="numeric"<% } %>
+    <% if (f.autocomplete) { %>autocomplete="<%= f.autocomplete %>"<% } %>
+    <% if (f.required) { %>required aria-required="true"<% } %><% if (f.disabled) { %> disabled<% } %><% if (described) { %> aria-describedby="<%= described %>"<% } %><% if (f.error) { %> aria-invalid="true"<% } %>>
+  <% } %>
+  <% if (type === 'money') { %><span class="input-group-text">/h</span></div><% } %>
+  <% if (f.help) { %><div id="<%= helpId %>" class="form-text"><%= f.help %></div><% } %>
+  <% if (f.error) { %><div id="<%= errId %>" class="invalid-feedback d-block"><%= f.error %></div><% } %>
+</div>
+<% } %>

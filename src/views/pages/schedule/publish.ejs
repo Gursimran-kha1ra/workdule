@@ -1,0 +1,38 @@
+<div class="page view-enter">
+  <%- include('../../partials/ui/page-head', { h: { title: 'Publish week of ' + fmt.dayMonth(start), sub: 'Week ' + week + ' · ' + fmt.dayMonth(start) + ' – ' + fmt.dayMonth(end) } }) %>
+  <div class="row g-3">
+    <div class="col-lg-7">
+      <div class="cardx">
+        <div class="cardx-b">
+          <dl class="row mb-0">
+            <dt class="col-7">Draft shifts to publish</dt><dd class="col-5 text-end fs-5 fw-semibold"><%= drafts %></dd>
+            <dt class="col-7">Changed published shifts to announce</dt><dd class="col-5 text-end fs-5 fw-semibold"><%= changes %></dd>
+            <dt class="col-7">Guards who will get one message</dt><dd class="col-5 text-end fs-5 fw-semibold"><%= guards.length %></dd>
+            <dt class="col-7">Open shifts this week</dt><dd class="col-5 text-end"><%= openCount %></dd>
+          </dl>
+          <% if (guards.length) { %>
+          <p class="small text-muted mt-3 mb-1">Messages go to:</p>
+          <p class="small"><% guards.forEach(function (g, i) { %><%= g.name %><% if (!g.phone) { %> <span class="badge text-bg-warning">no phone</span><% } %><%= i < guards.length - 1 ? ', ' : '' %><% }) %></p>
+          <% } %>
+          <p class="small text-muted">Publishing makes the drafts visible to guards and freezes each shift's pay and bill rate. Each message opens in WhatsApp for you to send from the company phone.</p>
+          <form method="post" action="/schedule/publish" class="d-flex gap-2">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <input type="hidden" name="week" value="<%= start %>">
+            <button class="btn btn-publish" type="submit"<% if (!drafts && !changes) { %> disabled<% } %>><%= issues.length ? 'Publish anyway' : 'Publish' %> (<%= drafts + changes %>)</button>
+            <a class="btn btn-light" href="/schedule?week=<%= start %>">Back to schedule</a>
+          </form>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-5">
+      <section class="cardx" aria-labelledby="checksH">
+        <h2 class="cardx-h h6 m-0" id="checksH"><i class="bi bi-<%= issues.length ? 'exclamation-triangle-fill text-warning' : 'check-circle-fill text-success' %>" aria-hidden="true"></i> Checks for this week</h2>
+        <div class="cardx-b">
+          <% if (!issues.length) { %><p class="mb-0 text-muted">No problems found.</p><% } else { %>
+          <ul class="small ps-3 mb-0"><% issues.forEach(function (i) { %><li class="<%= i.severity === 'error' ? 'text-danger fw-semibold' : '' %>"><%= i.text %></li><% }) %></ul>
+          <% } %>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,14 @@
+<h1 class="h5 mb-2">Set up two-step login</h1>
+<p class="text-muted small"><%= required ? 'Your role can see pay and personal data, so a second step is required.' : '' %> Install an authenticator app (Google Authenticator, Microsoft Authenticator or 1Password), then scan this code.</p>
+<div class="d-flex justify-content-center my-3"><div class="qr" role="img" aria-label="QR code for your authenticator app" style="width:200px"><%- svg %></div></div>
+<p class="small text-center">Can't scan? Enter this key in the app:<br><code class="fs-6"><%= secret %></code></p>
+<% if (error) { %><div class="alert alert-danger py-2" role="alert"><%= error %></div><% } %>
+<form method="post" action="/account/two-step/setup" novalidate>
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <%- include('../../partials/ui/field', { f: { name: 'code', label: 'Code from the app', required: true, autocomplete: 'one-time-code' } }) %>
+  <button class="btn btn-primary w-100" type="submit">Turn on two-step login</button>
+</form>
+<form method="post" action="/logout" class="mt-3">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <button class="btn btn-link btn-sm p-0" type="submit">Sign out</button>
+</form>

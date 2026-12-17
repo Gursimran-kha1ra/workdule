@@ -1,0 +1,11 @@
+<div class="page view-enter">
+  <%- include('../../partials/ui/page-head', { h: { title: 'Send invite again' } }) %>
+  <div class="cardx form-narrow"><div class="cardx-b">
+    <p>A new link is emailed; earlier links stop working.</p>
+    <form method="post" action="/users/<%= id %>/invite" class="d-flex gap-2">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <button class="btn btn-primary" type="submit">Send invite</button>
+      <a class="btn btn-light" href="/users/<%= id %>/edit">Cancel</a>
+    </form>
+  </div></div>
+</div>

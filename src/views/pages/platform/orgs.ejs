@@ -1,0 +1,25 @@
+<div class="page view-enter">
+  <%- include('../../partials/ui/page-head', { h: { title: 'Companies', sub: 'Noorix Labs control panel. Counts only: guards\' personal data and pay are never shown here.',
+       actions: can('platform.orgs.manage') ? [{ href: '/platform/orgs/new', label: 'New company', icon: 'plus-lg' }] : [] } }) %>
+  <div class="cardx">
+    <div class="table-responsive">
+      <table class="table table-x">
+        <caption class="visually-hidden">Companies</caption>
+        <thead><tr><th scope="col">Company</th><th scope="col">Address</th><th scope="col">Status</th><th scope="col">Plan</th><th scope="col" class="text-end">Active guards</th><th scope="col" class="text-end">Users</th><th scope="col" class="text-end">Shifts (30 days)</th></tr></thead>
+        <tbody>
+        <% orgs.forEach(function (o) { %>
+          <tr>
+            <th scope="row"><span class="swatch" style="background:<%= o.brand_color %>" aria-hidden="true"></span> <a href="/platform/orgs/<%= o.id %>"><%= o.name %></a></th>
+            <td><code><%= o.slug %>.<%= appDomain %></code></td>
+            <td><span class="badge text-bg-<%= o.status === 'active' ? 'success' : 'secondary' %>"><%= o.status %></span></td>
+            <td><%= o.planLabel %><% if (o.overrides) { %> <span class="small text-muted">+<%= o.overrides %> switch<%= o.overrides === 1 ? '' : 'es' %></span><% } %></td>
+            <td class="text-end"><%= o.stats.guards ?? 0 %></td>
+            <td class="text-end"><%= o.stats.users ?? 0 %></td>
+            <td class="text-end"><%= o.stats.shifts_30d ?? 0 %></td>
+          </tr>
+        <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,83 @@
+<div class="page view-enter">
+  <%- include('../../partials/ui/page-head', { h: { title: o.name, sub: o.slug + '.' + appDomain + ' · ' + (stats.guards ?? 0) + ' active guards · ' + (stats.users ?? 0) + ' users · ' + (stats.shifts_30d ?? 0) + ' shifts in 30 days',
+       actions: [{ href: '/platform/orgs', label: 'All companies', icon: 'arrow-left', kind: 'outline-secondary' }] } }) %>
+  <% const manage = can('platform.orgs.manage'); %>
+  <div class="row g-3">
+    <div class="col-lg-8">
+      <div class="cardx"><div class="cardx-b">
+        <h2 class="h6">Modules</h2>
+        <p class="small text-muted">"Plan" follows the company's plan. On / Off overrides it for this company only. Switching a module off hides it everywhere for this company and never deletes its data.</p>
+        <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <caption class="visually-hidden">Modules for <%= o.name %></caption>
+          <thead><tr><th scope="col">Module</th><th scope="col">Now</th><th scope="col" class="text-nowrap">Setting</th></tr></thead>
+          <tbody>
+          <% modules.forEach(function (mod) { %>
+            <tr>
+              <th scope="row" class="fw-normal"><span class="fw-semibold"><%= mod.label %></span> <span class="badge text-bg-<%= mod.plan === 'premium' ? 'warning' : 'light border' %>"><%= mod.plan %></span><div class="small text-muted"><%= mod.description %></div></th>
+              <td><span class="badge text-bg-<%= mod.on ? 'success' : 'secondary' %>"><%= mod.on ? 'On' : 'Off' %></span></td>
+              <td>
+                <% if (mod.core) { %><span class="small text-muted">Always on</span>
+                <% } else if (manage) { %>
+                <form method="post" action="/platform/orgs/<%= o.id %>/modules/<%= mod.key %>" class="d-flex flex-wrap gap-1 m-0 module-switch">
+                  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                  <label class="visually-hidden" for="ms_<%= mod.key %>">Setting for <%= mod.label %></label>
+                  <select class="form-select form-select-sm w-auto" id="ms_<%= mod.key %>" name="setting">
+                    <option value="plan"<%= mod.setting === 'plan' ? ' selected' : '' %>>Plan (<%= mod.inPlan ? 'on' : 'off' %>)</option>
+                    <option value="on"<%= mod.setting === 'on' ? ' selected' : '' %>>On</option>
+                    <option value="off"<%= mod.setting === 'off' ? ' selected' : '' %>>Off</option>
+                  </select>
+                  <button class="btn btn-sm btn-outline-primary" type="submit">Save</button>
+                </form>
+                <% } else { %><%= mod.setting %><% } %>
+              </td>
+            </tr>
+          <% }) %>
+          </tbody>
+        </table>
+        </div>
+      </div></div>
+    </div>
+    <div class="col-lg-4">
+      <div class="cardx mb-3"><div class="cardx-b">
+        <h2 class="h6">Plan</h2>
+        <% if (manage) { %>
+        <form method="post" action="/platform/orgs/<%= o.id %>/plan" class="d-flex flex-wrap gap-2">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <label class="visually-hidden" for="f_plan">Plan</label>
+          <select class="form-select w-auto flex-grow-1" id="f_plan" name="plan"><% plans.forEach(function (p) { %><option value="<%= p.key %>"<%= o.plan === p.key ? ' selected' : '' %>><%= p.label %></option><% }) %></select>
+          <button class="btn btn-primary" type="submit">Save</button>
+        </form>
+        <% } else { %><p class="mb-0"><%= o.plan %></p><% } %>
+      </div></div>
+      <div class="cardx mb-3"><div class="cardx-b">
+        <h2 class="h6">Access</h2>
+        <p class="small mb-2">Sign-in page: <a href="<%= loginUrl %>"><%= loginUrl %></a></p>
+        <p class="mb-2"><span class="badge text-bg-<%= o.status === 'active' ? 'success' : 'secondary' %>"><%= o.status %></span></p>
+        <% if (manage) { %>
+          <% if (o.status === 'active') { %>
+          <form method="post" action="/platform/orgs/<%= o.id %>/status">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="status" value="suspended">
+            <label class="form-label small" for="f_confirm">Suspend: nobody at <%= o.name %> can sign in (data kept). Type <code><%= o.slug %></code> to confirm.</label>
+            <div class="d-flex flex-wrap gap-2"><input class="form-control form-control-sm w-auto flex-grow-1" id="f_confirm" name="confirm" autocomplete="off"><button class="btn btn-sm btn-outline-danger" type="submit">Suspend</button></div>
+          </form>
+          <% } else { %>
+          <form method="post" action="/platform/orgs/<%= o.id %>/status">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="status" value="active">
+            <button class="btn btn-sm btn-success" type="submit">Reactivate</button>
+          </form>
+          <% } %>
+        <% } %>
+      </div></div>
+      <div class="cardx"><div class="cardx-b">
+        <h2 class="h6">Changes by Noorix Labs</h2>
+        <% if (!history.length) { %><p class="small text-muted mb-0">None yet.</p><% } %>
+        <ul class="small list-unstyled mb-0">
+          <% history.forEach(function (h) { const mt = h.meta || {}; %>
+            <li class="mb-1"><strong><%= h.action.replace('org.', '') %></strong> <%= mt.module ? mt.module + ' → ' + mt.to : (mt.to || mt.plan || '') %> <span class="text-muted">· <%= fmt.dateTime(h.at) %></span></li>
+          <% }) %>
+        </ul>
+      </div></div>
+    </div>
+  </div>
+</div>

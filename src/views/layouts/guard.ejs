@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en"<% if (locals.org) { %> style="--brand:<%= org.brand_color %>"<% } %>>
+<head><%- include('../partials/head') %><meta name="theme-color" content="<%= locals.org ? org.brand_color : '#1f3864' %>"></head>
+<body class="guard-body">
+<a href="#main" class="skip-link">Skip to main content</a>
+<div class="g-shell">
+  <header class="g-top d-flex align-items-center gap-2">
+    <div class="flex-grow-1">
+      <div class="small opacity-75"><%= org.name %></div>
+      <div class="fw-semibold"><%= currentUser.name %></div>
+    </div>
+    <% if (menu.length > 1 && menu[0].href !== '/me') { %><a class="btn btn-sm btn-outline-light" href="<%= menu[0].href %>">Office view</a><% } %>
+    <form method="post" action="/logout" class="m-0">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <button class="btn btn-sm btn-outline-light" type="submit" aria-label="Sign out"><i class="bi bi-box-arrow-right" aria-hidden="true"></i></button>
+    </form>
+  </header>
+  <main id="main" tabindex="-1" class="g-body"><%- body %></main>
+  <nav class="g-tabs" aria-label="Guard menu">
+    <% [['shifts', '/me', 'calendar-check', 'Shifts', 'me.view'], ['open', '/me/open-shifts', 'plus-circle', 'Open shifts', 'me.openShifts'], ['availability', '/me/availability', 'calendar-x', "Can't work", 'me.availability'], ['profile', '/me/profile', 'person-circle', 'Profile', 'me.view']].filter(function (t) { return can(t[4]); }).forEach(function (t) { %>
+    <a href="<%= t[1] %>"<% if (locals.tab === t[0]) { %> aria-current="page"<% } %>><i class="bi bi-<%= t[2] %>" aria-hidden="true"></i><span><%= t[3] %></span></a>
+    <% }) %>
+  </nav>
+</div>
+<%- include('../partials/ui/toast') %>
+<%- include('../partials/scripts') %>
+</body>
+</html>

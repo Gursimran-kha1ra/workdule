@@ -1,0 +1,15 @@
+<div class="page view-enter">
+  <%- include('../../partials/ui/page-head', { h: { title: 'Manager coverage summary', sub: 'Text to paste into WhatsApp or email. Remarks on shifts appear in brackets.' } }) %>
+  <form class="d-flex flex-wrap gap-2 align-items-end mb-3" method="get" action="/schedule/summary">
+    <div><label class="form-label small" for="sFrom">From</label><input class="form-control form-control-sm" type="date" id="sFrom" name="from" value="<%= from %>"></div>
+    <div><label class="form-label small" for="sTo">To</label><input class="form-control form-control-sm" type="date" id="sTo" name="to" value="<%= to %>"></div>
+    <div><label class="form-label small" for="sSite">Site</label>
+      <select class="form-select form-select-sm" id="sSite" name="site"><option value="">All sites</option><% sites.forEach(function (s) { %><option value="<%= s.id %>"<%= s.id === siteId ? ' selected' : '' %>><%= s.name %></option><% }) %></select></div>
+    <button class="btn btn-sm btn-outline-secondary" type="submit">Show</button>
+  </form>
+  <div class="summary-text" id="summaryText"><%= text %></div>
+  <div class="d-flex gap-2 mt-3">
+    <button class="btn btn-primary" type="button" data-copy="#summaryText"><i class="bi bi-clipboard" aria-hidden="true"></i> Copy text</button>
+    <a class="btn btn-outline-success" href="https://wa.me/?text=<%= encodeURIComponent(text) %>" target="_blank" rel="noopener"><i class="bi bi-whatsapp" aria-hidden="true"></i> Open in WhatsApp</a>
+  </div>
+</div>

@@ -1,0 +1,91 @@
+<%# Operations: the scheduler's view (also owner, admin, supervisors). %>
+<section aria-labelledby="opsH" class="mb-4">
+  <h2 class="h5 mb-2" id="opsH"><i class="bi bi-calendar3" aria-hidden="true"></i> Schedule this week</h2>
+  <% if (attention && (attention.missed || attention.count)) { %>
+  <div class="alert <%= attention.missed ? 'alert-danger' : 'alert-warning' %> d-flex flex-wrap align-items-center gap-2" role="status">
+    <i class="bi bi-alarm" aria-hidden="true"></i>
+    <span><% if (attention.missed) { %><strong><%= attention.missed %> missed clock-in<%= attention.missed === 1 ? '' : 's' %></strong> on shifts running now. <% } %><%= attention.count %> time clock item<%= attention.count === 1 ? '' : 's' %> need attention<% if (attention.requests) { %>, <%= attention.requests %> open-shift item<%= attention.requests === 1 ? '' : 's' %><% } %>.</span>
+    <a class="btn btn-sm btn-light ms-auto" href="/timeclock">Open Time clock</a>
+  </div>
+  <% } %>
+  <div class="row g-3 mb-3">
+    <div class="col-6 col-lg-3"><%- include('../../partials/ui/kpi', { k: { label: 'Open shifts', value: totals.open, tone: totals.open ? 'bad' : '' } }) %></div>
+    <div class="col-6 col-lg-3"><%- include('../../partials/ui/kpi', { k: { label: 'Unpublished drafts', value: drafts, tone: drafts ? 'warn' : '' } }) %></div>
+    <div class="col-6 col-lg-3"><%- include('../../partials/ui/kpi', { k: { label: 'Coverage gaps', value: gaps.length, tone: gaps.length ? 'bad' : '' } }) %></div>
+    <div class="col-6 col-lg-3"><%- include('../../partials/ui/kpi', { k: { label: 'Problems (double bookings, licences…)', value: totals.errors, tone: totals.errors ? 'bad' : '' } }) %></div>
+  </div>
+  <p class="small text-muted mb-3"><%= fmt.hours(totals.hours) %> h booked · <%= totals.warnings %> warning<%= totals.warnings === 1 ? '' : 's' %><% if (!hasRequirements) { %> · <a href="/requirements?from=<%= start %>&to=<%= end %>">no client requirements entered for this week</a><% } %></p>
+  <div class="row g-3">
+    <div class="col-lg-6">
+      <section class="cardx" aria-labelledby="openH">
+        <h3 class="cardx-h h6 m-0" id="openH"><i class="bi bi-exclamation-triangle text-danger" aria-hidden="true"></i> Open shifts</h3>
+        <% if (openShifts.length) { %>
+        <ul class="list-group list-group-flush">
+          <% openShifts.slice(0, 12).forEach(function (s) { %>
+          <li class="list-group-item d-flex justify-content-between gap-2"><span><%= fmt.dayShort(s.date) %> · <%= s.position_name %></span><span class="text-muted"><%= s.range %></span></li>
+          <% }) %>
+          <% if (openShifts.length > 12) { %><li class="list-group-item text-muted small">and <%= openShifts.length - 12 %> more</li><% } %>
+        </ul>
+        <% } else { %><div class="cardx-b text-muted">No open shifts this week.</div><% } %>
+      </section>
+    </div>
+    <div class="col-lg-6">
+      <section class="cardx" aria-labelledby="longH">
+        <h3 class="cardx-h h6 m-0" id="longH"><i class="bi bi-hourglass-split text-warning" aria-hidden="true"></i> Long stretches to review</h3>
+        <div class="cardx-b">
+          <% if (totals.longGuards.length) { totals.longGuards.forEach(function (n) { %><span class="badge text-bg-warning me-1 mb-1"><%= n %></span><% }) } else { %><span class="text-muted">None</span><% } %>
+          <p class="small text-muted mt-2 mb-0">Over 12 hours in a row (a site shift plus a show call counts as one stretch). In BC this is double-time territory; the payroll provider makes the final calculation.</p>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="row g-3 mt-0">
+    <% if (can('shifts.generate')) { %>
+    <div class="col-lg-6">
+      <section class="cardx h-100" aria-labelledby="genH">
+        <h3 class="cardx-h h6 m-0" id="genH"><i class="bi bi-magic text-success" aria-hidden="true"></i> Drafts from client requirements</h3>
+        <div class="cardx-b">
+          <% if (!hasRequirements) { %><p class="mb-0 text-muted">No client requirements entered for this week yet.</p>
+          <% } else if (!toGenerate) { %><p class="mb-0 text-success"><i class="bi bi-check-circle" aria-hidden="true"></i> Every requirement this week has a shift planned.</p>
+          <% } else { %>
+          <p class="mb-2"><strong><%= toGenerate %></strong> requirement slot<%= toGenerate === 1 ? '' : 's' %> this week <%= toGenerate === 1 ? 'has' : 'have' %> no shift yet.</p>
+          <form method="post" action="/schedule/generate" class="m-0">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="week" value="<%= start %>">
+            <button class="btn btn-success" type="submit"><i class="bi bi-magic" aria-hidden="true"></i> Create <%= toGenerate %> open draft<%= toGenerate === 1 ? '' : 's' %></button>
+          </form>
+          <p class="small text-muted mt-2 mb-0">Then assign a guard to each and publish. Running it again never duplicates.</p>
+          <% } %>
+        </div>
+      </section>
+    </div>
+    <% } %>
+    <% if (questions && questions.length) { %>
+    <div class="col-lg-6">
+      <section class="cardx h-100" aria-labelledby="qH">
+        <h3 class="cardx-h h6 m-0" id="qH"><i class="bi bi-question-circle text-warning" aria-hidden="true"></i> Payroll asks you to verify (<%= questions.length %>)</h3>
+        <ul class="list-group list-group-flush">
+          <% questions.slice(0, 6).forEach(function (q) { %>
+          <li class="list-group-item small">
+            <strong><%= q.guard_name %></strong> · <%= fmt.dowDdMon(q.date) %> <%= String(q.start_time).slice(0,5) %>–<%= String(q.end_time).slice(0,5) %> · <%= q.site_name %>
+            <div class="text-muted">“<%= q.note %>”<%= q.asked_by ? ' (' + q.asked_by + ')' : '' %></div>
+            <form method="post" action="/queries/<%= q.id %>/answer" class="d-flex gap-2 mt-1">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <label class="visually-hidden" for="dq<%= q.id %>">Answer</label>
+              <input class="form-control form-control-sm" id="dq<%= q.id %>" name="answer" maxlength="500" placeholder="Checked, times are right">
+              <button class="btn btn-sm btn-outline-dark text-nowrap" type="submit">Send answer</button>
+            </form>
+          </li>
+          <% }) %>
+        </ul>
+        <div class="cardx-b small"><a href="/timeclock?from=<%= questions[0].date %>&to=<%= questions[questions.length - 1].date %>">Correct or approve on Time clock</a> (that answers it too).</div>
+      </section>
+    </div>
+    <% } %>
+  </div>
+  <nav class="mt-3 d-flex gap-2" aria-label="Change week">
+    <a class="btn btn-sm btn-outline-secondary" href="/dashboard?week=<%= prevWeek %>"><i class="bi bi-chevron-left" aria-hidden="true"></i> Previous week</a>
+    <a class="btn btn-sm btn-outline-secondary" href="/dashboard">This week</a>
+    <a class="btn btn-sm btn-outline-secondary" href="/dashboard?week=<%= nextWeek %>">Next week <i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+  </nav>
+</section>

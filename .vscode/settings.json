@@ -1,0 +1,8 @@
+{
+  "files.eol": "\n",
+  "editor.tabSize": 2,
+  "[javascript]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
+  "eslint.useFlatConfig": true,
+  "files.associations": { "*.ejs": "html" },
+  "search.exclude": { "node_modules": true }
+}

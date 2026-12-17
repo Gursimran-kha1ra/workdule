@@ -1,0 +1,19 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><%= locals.title ? title + ' · ' : '' %><%= locals.org ? org.name : 'Workdule' %></title>
+<link rel="stylesheet" href="/vendor/bootstrap/css/bootstrap.min.css">
+<link rel="stylesheet" href="/vendor/bootstrap-icons/bootstrap-icons.min.css">
+<link rel="stylesheet" href="/css/tokens.css">
+<link rel="stylesheet" href="/css/app.css">
+<link rel="stylesheet" href="/css/components/schedule.css">
+<link rel="stylesheet" href="/css/components/auth.css">
+<link rel="stylesheet" href="/css/components/guard.css">
+<link rel="stylesheet" href="/css/components/editor.css">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Workdule">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="csrf-token" content="<%= locals.csrfToken || '' %>">

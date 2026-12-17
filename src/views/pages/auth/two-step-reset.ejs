@@ -1,0 +1,12 @@
+<div class="page view-enter">
+  <%- include('../../partials/ui/page-head', { h: { title: 'Reset two-step login' } }) %>
+  <div class="cardx form-narrow"><div class="cardx-b">
+    <p><strong><%= target.name %></strong> (<%= target.email %>) will be signed out everywhere and must set up two-step login again at their next login.</p>
+    <p class="small text-muted">Only do this after confirming who you are talking to (for example in person or by a call to their known number).</p>
+    <form method="post" action="/users/<%= target.id %>/mfa-reset" class="d-flex gap-2">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <button class="btn btn-danger" type="submit">Reset two-step login</button>
+      <a class="btn btn-light" href="/users/<%= target.id %>/edit">Cancel</a>
+    </form>
+  </div></div>
+</div>

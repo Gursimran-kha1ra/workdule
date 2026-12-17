@@ -1,0 +1,15 @@
+<%# include('partials/ui/select', { s: { name, label, options: [{value,label,group}], value, error, help, required, placeholder } }) %>
+<% const id = 'f_' + s.name; const helpId = s.help ? id + '_help' : null; const errId = s.error ? id + '_err' : null;
+   const described = [helpId, errId].filter(Boolean).join(' '); const cur = s.value == null ? '' : String(s.value); %>
+<div class="mb-3">
+  <label for="<%= id %>" class="form-label"><%= s.label %><% if (s.required) { %> <span class="text-danger" aria-hidden="true">*</span><% } %></label>
+  <select class="form-select<%= s.error ? ' is-invalid' : '' %>" id="<%= id %>" name="<%= s.name %>"
+    <% if (s.required) { %>required aria-required="true"<% } %><% if (s.disabled) { %> disabled<% } %><% if (described) { %> aria-describedby="<%= described %>"<% } %><% if (s.error) { %> aria-invalid="true"<% } %>>
+    <% if (!s.required || !cur) { %><option value=""><%= s.placeholder || (s.required ? 'Choose…' : '— None —') %></option><% } %>
+    <% (s.options || []).forEach(function (o) { %>
+    <option value="<%= o.value %>"<%= String(o.value) === cur ? ' selected' : '' %>><%= o.label %></option>
+    <% }) %>
+  </select>
+  <% if (s.help) { %><div id="<%= helpId %>" class="form-text"><%= s.help %></div><% } %>
+  <% if (s.error) { %><div id="<%= errId %>" class="invalid-feedback d-block"><%= s.error %></div><% } %>
+</div>

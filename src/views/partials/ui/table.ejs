@@ -1,0 +1,32 @@
+<%#
+  Data table. include('partials/ui/table', { t: { caption, columns: [{ name, label, type, list }], rows, rowHref(row) } })
+  column.list may be a different key to display (e.g. client_name for client_id).
+%>
+<% const show = function (col, row) {
+     const key = typeof col.list === 'string' ? col.list : col.name; const v = row[key];
+     if (col.type === 'checkbox') return v ? '<span class="badge text-bg-success-subtle text-success-emphasis">Yes</span>' : '<span class="badge text-bg-light text-muted">No</span>';
+     if (col.type === 'money') return fmt.money(v);
+     if (col.type === 'color') return '<span class="swatch" style="background:' + (/^#[0-9a-f]{6}$/i.test(v) ? v : '#ccc') + '" aria-hidden="true"></span> <code>' + (v || '') + '</code>';
+     if (col.name === 'role') return roleLabel(v);
+     if (col.name === 'status' && v === 'inactive') return '<span class="badge text-bg-secondary">Inactive</span>';
+     return v == null || v === '' ? '<span class="text-muted">—</span>' : null; }; %>
+<div class="cardx">
+  <div class="table-responsive">
+    <table class="table table-hover table-x">
+      <caption class="visually-hidden"><%= t.caption %></caption>
+      <thead><tr><% t.columns.forEach(function (c) { %><th scope="col"><%= c.label %></th><% }) %><% if (t.rowHref) { %><th scope="col"><span class="visually-hidden">Actions</span></th><% } %></tr></thead>
+      <tbody>
+      <% t.rows.forEach(function (row) { %>
+        <tr>
+          <% t.columns.forEach(function (c, ci) { const html = show(c, row); const key = typeof c.list === 'string' ? c.list : c.name; %>
+          <% if (ci === 0) { %><th scope="row" class="fw-semibold"><% } else { %><td><% } %>
+            <% if (html !== null) { %><%- html %><% } else { %><%= row[key] %><% } %>
+          <% if (ci === 0) { %></th><% } else { %></td><% } %>
+          <% }) %>
+          <% if (t.rowHref) { %><td class="text-end"><a class="btn btn-sm btn-outline-secondary" href="<%= t.rowHref(row) %>">Edit<span class="visually-hidden"> <%= row[t.columns[0].name] %></span></a></td><% } %>
+        </tr>
+      <% }) %>
+      </tbody>
+    </table>
+  </div>
+</div>

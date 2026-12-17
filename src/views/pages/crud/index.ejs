@@ -1,0 +1,11 @@
+<div class="page view-enter">
+  <%- include('../../partials/ui/page-head', { h: { title: resource.labelPlural, sub: rows.length + ' ' + (rows.length === 1 ? resource.label.toLowerCase() : resource.labelPlural.toLowerCase()),
+       actions: canManage ? [{ href: base + '/new', label: 'Add ' + resource.label.toLowerCase(), icon: 'plus-lg' }] : [] } }) %>
+  <% if (rows.length) { %>
+    <%- include('../../partials/ui/table', { t: { caption: resource.labelPlural, columns: columns, rows: rows,
+         rowHref: canManage ? function (r) { return base + '/' + r.id + '/edit'; } : null } }) %>
+  <% } else { %>
+    <%- include('../../partials/ui/empty-state', { e: { icon: resource.icon, title: 'No ' + resource.labelPlural.toLowerCase() + ' yet',
+         href: canManage ? base + '/new' : null, action: 'Add ' + resource.label.toLowerCase() } }) %>
+  <% } %>
+</div>

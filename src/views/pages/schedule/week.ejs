@@ -1,0 +1,143 @@
+<div class="sched" id="sched">
+  <%# Below 992 px the panel is a slide-in drawer (Bootstrap offcanvas-lg), opened by the Filters button. %>
+  <aside class="side offcanvas-lg offcanvas-start" id="schedFilters" tabindex="-1" aria-label="Schedule filters" aria-labelledby="schedFiltersTitle">
+    <div class="d-flex justify-content-between align-items-center">
+      <h2 id="schedFiltersTitle">Calendar</h2>
+      <button class="btn btn-sm btn-light d-none d-lg-inline-block" type="button" data-collapse-side aria-label="Hide filters" aria-controls="sched" aria-expanded="true"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
+      <button class="btn-close d-lg-none" type="button" data-bs-dismiss="offcanvas" data-bs-target="#schedFilters" aria-label="Close filters"></button>
+    </div>
+    <label for="savedView" class="group-title d-block">Saved views</label>
+    <select id="savedView" class="form-select form-select-sm" data-filter="view">
+      <option value="all">All people &amp; shifts</option>
+      <option value="working">People working this week</option>
+      <option value="open">Open shifts only</option>
+      <option value="nights">Overnight shifts</option>
+    </select>
+    <div class="group-title" id="sitesLbl">Sites</div>
+    <div class="list" role="group" aria-labelledby="sitesLbl">
+      <% sites.forEach(function (s) { %>
+      <label><input type="checkbox" class="form-check-input m-0" data-filter="site" value="<%= s.id %>" checked> <span><%= s.name %><% if (!s.active) { %> <small class="text-muted">(inactive)</small><% } %></span></label>
+      <% }) %>
+    </div>
+    <div class="group-title" id="posLbl">Positions</div>
+    <div class="list" role="group" aria-labelledby="posLbl">
+      <% positions.forEach(function (p) { %>
+      <label><input type="checkbox" class="form-check-input m-0" data-filter="position" value="<%= p.id %>" checked><span class="dot" style="background:<%= p.color %>" aria-hidden="true"></span><%= p.name %></label>
+      <% }) %>
+    </div>
+    <div class="group-title" id="pubLbl">Shift published</div>
+    <div class="btn-group btn-group-sm w-100" role="group" aria-labelledby="pubLbl">
+      <% ['all', 'published', 'draft'].forEach(function (v) { %>
+      <input type="radio" class="btn-check" name="pub" id="pub-<%= v %>" value="<%= v %>" data-filter="published"<%= v === 'all' ? ' checked' : '' %>>
+      <label class="btn btn-outline-secondary text-capitalize" for="pub-<%= v %>"><%= v %></label>
+      <% }) %>
+    </div>
+  </aside>
+
+  <section class="sched-main view-enter" aria-labelledby="weekTitle">
+    <div class="sched-toolbar">
+      <button class="btn btn-sm btn-light d-none" type="button" data-expand-side aria-label="Show filters"><i class="bi bi-funnel" aria-hidden="true"></i></button>
+      <button class="btn btn-sm btn-outline-secondary d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#schedFilters" aria-controls="schedFilters"><i class="bi bi-funnel" aria-hidden="true"></i> Filters</button>
+      <h1 id="weekTitle"><%= fmt.monthName(start) %> <%= Number(start.slice(8)) %>–<%= fmt.monthName(end) %> <%= Number(end.slice(8)) %> <small>(Week <%= week %>)</small></h1>
+      <div class="btn-group btn-group-sm">
+        <a class="btn btn-outline-secondary" href="/schedule?week=<%= prevWeek %>" aria-label="Previous week"><i class="bi bi-chevron-double-left" aria-hidden="true"></i></a>
+        <a class="btn btn-outline-secondary" href="/schedule?week=<%= nextWeek %>" aria-label="Next week"><i class="bi bi-chevron-double-right" aria-hidden="true"></i></a>
+      </div>
+      <a class="btn btn-sm btn-outline-secondary" href="/schedule">Today</a>
+      <form class="d-flex gap-1" method="get" action="/schedule">
+        <label for="weekPick" class="visually-hidden">Go to week of</label>
+        <input id="weekPick" type="date" name="week" value="<%= start %>" class="form-control form-control-sm">
+        <button class="btn btn-sm btn-outline-secondary" type="submit">Go</button>
+      </form>
+      <div class="ms-auto d-flex gap-2 flex-wrap">
+        <div class="dropdown">
+          <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-three-dots" aria-hidden="true"></i> More</button>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li><a class="dropdown-item" href="/schedule/summary?from=<%= start %>&to=<%= end %>"><i class="bi bi-card-text" aria-hidden="true"></i> Manager summary (text)</a></li>
+            <li><a class="dropdown-item" href="/coverage?from=<%= start %>&to=<%= end %>"><i class="bi bi-shield-check" aria-hidden="true"></i> Coverage vs. client requirements</a></li>
+            <% if (can('shifts.edit')) { %>
+            <li><hr class="dropdown-divider"></li>
+            <li><button class="dropdown-item" type="button" data-bs-toggle="modal" data-bs-target="#copyWeekModal"><i class="bi bi-copy" aria-hidden="true"></i> Copy another week into this one…</button></li>
+            <% } %>
+          </ul>
+        </div>
+        <% if (can('shifts.generate')) { %>
+        <form method="post" action="/schedule/generate" class="m-0" data-confirm="Create open draft shifts for every client requirement this week that isn't planned yet? Nothing is published.">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="week" value="<%= start %>">
+          <button class="btn btn-sm btn-outline-success" type="submit"><i class="bi bi-magic" aria-hidden="true"></i> Drafts from requirements</button>
+        </form>
+        <% } %>
+        <% if (can('shifts.edit')) { %>
+        <a class="btn btn-sm btn-outline-primary" href="/shifts/new?date=<%= days.includes(today) ? today : start %>" data-editor-open="/shifts/new?date=<%= days.includes(today) ? today : start %>"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add shift</a>
+        <% } %>
+        <% if (can('shifts.publish')) { %>
+        <a class="btn btn-sm btn-publish<%= toPublish ? '' : ' disabled' %>" href="/schedule/publish?week=<%= start %>"<% if (!toPublish) { %> aria-disabled="true" tabindex="-1"<% } %>>Publish schedule changes <span class="count"><%= toPublish %></span></a>
+        <% } %>
+      </div>
+    </div>
+
+ <% const errs = issues.filter(function (i) { return i.severity === 'error'; }); const warns = issues.filter(function (i) { return i.severity === 'warning'; }); %>
+    <% if (errs.length || warns.length || !hasRequirements) { %>
+    <details class="checks cardx px-3 py-2"<% if (errs.length) { %> open<% } %>>
+      <summary><i class="bi bi-<%= errs.length ? 'x-octagon-fill text-danger' : 'exclamation-triangle-fill text-warning' %>" aria-hidden="true"></i>
+        Checks: <%= errs.length %> problem<%= errs.length === 1 ? '' : 's' %>, <%= warns.length %> warning<%= warns.length === 1 ? '' : 's' %></summary>
+      <ul class="small ps-3">
+        <% errs.concat(warns).forEach(function (i) { %><li class="<%= i.severity === 'error' ? 'text-danger' : '' %>"><%= i.text %></li><% }) %>
+        <% if (!hasRequirements) { %><li class="text-muted">No client requirements entered for this week, so coverage gaps can't be checked. <a href="/requirements?from=<%= start %>&to=<%= end %>">Add requirements</a></li><% } %>
+      </ul>
+    </details>
+    <% } %>
+
+    <div class="grid-wrap" tabindex="0" aria-label="Weekly schedule grid, scroll horizontally for more days">
+      <div class="wk" role="table" aria-label="Shifts by guard and day">
+        <div class="hd first" role="columnheader">Guard</div>
+        <% days.forEach(function (d) { %><div class="hd<%= d === today ? ' today' : '' %>" role="columnheader"><span><%= fmt.dayShort(d) %></span></div><% }) %>
+        <% let i = 0; grid.forEach(function (r) { const rowCls = r.open ? ' open-row' : ''; %>
+        <div class="who<%= rowCls %>" role="rowheader" data-row data-working="<%= r.count ? 1 : 0 %>" data-open-row="<%= r.open ? 1 : 0 %>">
+          <% if (r.open) { %><span class="avatar" style="background:#ffe2c4;color:#7a3e00" aria-hidden="true"><i class="bi bi-person-dash"></i></span>
+          <% } else { %><span class="avatar" aria-hidden="true"><%= fmt.initials(r.name) %></span><% } %>
+          <div>
+            <div class="nm"><%= r.name %><% if (r.inactive) { %> <span class="badge text-bg-secondary">Inactive</span><% } %></div>
+            <div class="hrs"><%= r.open ? r.count + ' unfilled' : fmt.hours(r.hours) + ' h this week' %><% if (!r.open && r.hours > 60) { %> <i class="bi bi-exclamation-circle text-danger" aria-label="Over 60 hours"></i><% } %></div>
+          </div>
+        </div>
+        <% r.cells.forEach(function (list, di) { %>
+        <div class="cell<%= rowCls %>" role="cell" data-cell aria-label="<%= r.name %>, <%= fmt.dayLong(days[di]) %>">
+          <% list.forEach(function (s) { %><%- include('../../partials/ui/chip', { s: s, i: i++ }) %><% }) %>
+          <% if (can('shifts.edit')) { const href = '/shifts/new?date=' + days[di] + (r.id ? '&guard_id=' + r.id : ''); %>
+          <a class="cell-add" href="<%= href %>" data-editor-open="<%= href %>" aria-label="Add shift: <%= r.open ? 'open shift' : r.name %>, <%= fmt.dayLong(days[di]) %>"><i class="bi bi-plus" aria-hidden="true"></i></a>
+          <% } %>
+        </div>
+        <% }) %>
+        <% }) %>
+      </div>
+    </div>
+    <div class="legend" aria-label="Legend">
+      <span><span class="dot" style="background:#2563eb" aria-hidden="true"></span> Solid = published</span>
+      <span>Striped + DRAFT = not visible to guards</span>
+      <span>OPEN = nobody assigned</span>
+      <span>12h+ = part of a stretch over 12 hours</span>
+      <span><span class="badge text-bg-danger">!</span> / <span class="badge text-bg-warning">!</span> = check failed</span>
+      <span class="ms-auto"><%= totals.shifts %> shifts · <%= fmt.hours(totals.hours) %> h booked · <%= totals.open %> open</span>
+    </div>
+  </section>
+</div>
+
+<%- include('../../partials/ui/modal', { m: { id: 'shiftModal', title: 'Shift', size: 'xl', noFooter: true, bodyHtml: '<div data-editor-host><div class="text-center text-muted py-5">Loading…</div></div>' } }) %>
+<% if (can('shifts.edit')) { %>
+<div class="modal fade" id="copyWeekModal" tabindex="-1" aria-labelledby="copyWeekTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+    <form method="post" action="/schedule/copy-week">
+      <div class="modal-header"><h2 class="modal-title fs-5" id="copyWeekTitle">Copy a week into this one</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+      <div class="modal-body">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <input type="hidden" name="to" value="<%= start %>">
+        <label class="form-label" for="copyFrom">Copy from the week of</label>
+        <input class="form-control" type="date" id="copyFrom" name="from" value="<%= prevWeek %>" required>
+        <p class="small text-muted mt-2 mb-0">Every shift is copied as a <strong>draft</strong> with the same guard, site and times. Shifts already in this week are not duplicated. Nothing is sent to guards until you publish.</p>
+      </div>
+      <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary" type="submit">Copy as drafts</button></div>
+    </form>
+  </div></div>
+</div>
+<% } %>

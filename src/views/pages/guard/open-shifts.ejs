@@ -1,0 +1,33 @@
+<h1 class="h5 mb-1">Open shifts</h1>
+<p class="small text-muted"><% if (mode === 'take') { %>Shifts nobody has yet that don't clash with yours. Tap <strong>Take shift</strong> and it's yours right away; the office is told.<% } else { %>Shifts nobody has yet that don't clash with yours. Ask for one and the office decides.<% } %></p>
+<% if (!list.length) { %><div class="m-card text-muted">No open shifts right now.</div><% } %>
+<% list.forEach(function (s, i) { %>
+<article class="m-card" style="--c:<%= s.position_color %>;--i:<%= Math.min(i, 10) %>">
+  <div class="fw-semibold"><%= fmt.dayLong(s.date) %></div>
+  <div class="when"><%= s.range %> <span class="text-muted fw-normal">· <%= fmt.hours(s.hours) %> h</span></div>
+  <div><%= s.position_name %> · <%= s.site_name %></div>
+  <div class="mt-2">
+    <% if (s.request && s.request.status === 'pending') { %>
+      <span class="badge text-bg-info">Requested</span>
+      <form method="post" action="/me/requests/<%= s.request.id %>/withdraw" class="d-inline">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button class="btn btn-sm btn-link" type="submit">Withdraw</button>
+      </form>
+    <% } else if (s.request && s.request.status === 'declined') { %>
+      <span class="badge text-bg-secondary">Not this time</span>
+    <% } else if (s.started) { %>
+      <span class="small text-muted">Already started. Call the office if you can still cover it.</span>
+    <% } else if (mode === 'take') { %>
+      <form method="post" action="/me/open-shifts/<%= s.id %>/take" class="m-0" data-confirm="Take this shift? <%= fmt.dayLong(s.date) %>, <%= s.range %> at <%= s.site_name %>. It becomes yours right away.">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button class="btn btn-sm btn-success" type="submit"><i class="bi bi-hand-thumbs-up" aria-hidden="true"></i> Take shift<span class="visually-hidden">: <%= fmt.dayLong(s.date) %> <%= s.range %></span></button>
+      </form>
+    <% } else { %>
+      <form method="post" action="/me/open-shifts/<%= s.id %>/request" class="m-0">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button class="btn btn-sm btn-success" type="submit">I can work this<span class="visually-hidden">: <%= fmt.dayLong(s.date) %> <%= s.range %></span></button>
+      </form>
+    <% } %>
+  </div>
+</article>
+<% }) %>

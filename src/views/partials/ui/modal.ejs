@@ -1,0 +1,10 @@
+<%# include('partials/ui/modal', { m: { id, title, size: 'lg', bodyHtml, footHtml } }) - bodyHtml/footHtml are trusted HTML built by the page %>
+<div class="modal fade" id="<%= m.id %>" tabindex="-1" aria-labelledby="<%= m.id %>Title" aria-hidden="true">
+  <div class="modal-dialog modal-<%= m.size || 'lg' %> modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header"><h2 class="modal-title fs-5" id="<%= m.id %>Title"><%= m.title %></h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+      <div class="modal-body"><%- m.bodyHtml || '' %></div>
+      <% if (!m.noFooter) { %><div class="modal-footer"><%- m.footHtml || '<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>' %></div><% } %>
+    </div>
+  </div>
+</div>

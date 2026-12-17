@@ -1,0 +1,12 @@
+<h1 class="h5 mb-3">Choose a new password</h1>
+<% if (!valid) { %>
+<div class="alert alert-warning" role="alert">This link has expired or was already used.</div>
+<a href="/password/forgot">Request a new link</a>
+<% } else { %>
+<form method="post" action="/password/reset/<%= token %>" novalidate>
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <%- include('../../partials/ui/field', { f: { name: 'password', label: 'New password', type: 'password', error: errors.password, required: true, autocomplete: 'new-password', help: 'At least 12 characters. A short sentence is easiest to remember.' } }) %>
+  <%- include('../../partials/ui/field', { f: { name: 'confirm', label: 'Repeat new password', type: 'password', error: errors.confirm, required: true, autocomplete: 'new-password' } }) %>
+  <button class="btn btn-primary w-100" type="submit">Save password</button>
+</form>
+<% } %>

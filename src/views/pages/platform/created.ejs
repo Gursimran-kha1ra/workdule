@@ -1,0 +1,12 @@
+<div class="page view-enter">
+  <%- include('../../partials/ui/page-head', { h: { title: o.name + ' is ready' } }) %>
+  <div class="cardx form-narrow"><div class="cardx-b">
+    <div class="alert alert-warning" role="alert"><strong>This password is shown once.</strong> Give it to the Owner in person or by phone, not by email or WhatsApp. They should change it after signing in ("Forgot password" works too).</div>
+    <dl class="row mb-0">
+      <dt class="col-sm-4">Sign-in page</dt><dd class="col-sm-8"><a href="<%= loginUrl %>"><%= loginUrl %></a></dd>
+      <dt class="col-sm-4">Owner login</dt><dd class="col-sm-8"><code><%= admin.email %></code></dd>
+      <dt class="col-sm-4">First password</dt><dd class="col-sm-8"><code class="fs-5" data-secret><%= admin.password %></code></dd>
+    </dl>
+    <a class="btn btn-primary mt-3" href="/platform/orgs/<%= o.id %>">Plan and modules</a>
+  </div></div>
+</div>

@@ -1,0 +1,20 @@
+<%# One logged message with its WhatsApp link, copy button and Mark sent. Locals: r (message_logs row, optional r.label). %>
+<article class="cardx p-3" data-message="<%= r.id %>">
+  <div class="d-flex align-items-center gap-2 flex-wrap">
+    <strong><%= r.kind === 'hours_export' ? (r.label || 'Hours file') : r.kind === 'pay_summary' ? (r.label || 'Owner') + ': pay summary' : r.kind === 'hours_summary' ? (r.label || 'Owner') + ': hours summary' : (r.label || r.guard_name || 'Removed guard') + (r.kind === 'hours' ? ': hours' : '') %></strong>
+    <span class="badge <%= r.status === 'sent' ? 'text-bg-success' : r.status === 'ready' ? 'text-bg-primary' : 'text-bg-warning' %>" data-status><%= ({ ready: 'ready to send', no_phone: 'no phone number', no_recipient: 'recipient not valid', too_long: 'too long for WhatsApp', not_configured: 'email not set up', sent: 'sent' })[r.status] || r.status %></span>
+    <span class="small text-muted"><%= fmt.dateTime(r.created_at) %></span>
+    <% if (r.status === 'no_phone') { %><% if (r.guard_id) { %><a class="small" href="/guards/<%= r.guard_id %>/edit">Add a phone number</a><% } else { %><a class="small" href="/payroll#owner">Add the owner's WhatsApp number</a><% } %><% } %>
+    <div class="ms-auto d-flex gap-2">
+      <% if (r.kind === 'hours_export' && r.response) { %><a class="btn btn-sm btn-outline-secondary" href="/payroll/export?cycle=<%= r.response.cycle.start %>&format=<%= r.response.format %>"><i class="bi bi-download" aria-hidden="true"></i> Download file</a><% } %>
+      <% if (r.link) { %><a class="btn btn-sm btn-success" href="<%= r.link %>" target="_blank" rel="noopener" data-open-wa><i class="bi bi-whatsapp" aria-hidden="true"></i> Open WhatsApp</a><% } %>
+      <button class="btn btn-sm btn-outline-secondary" type="button" data-copy="#msg-<%= r.id %>"><i class="bi bi-clipboard" aria-hidden="true"></i> Copy text</button>
+      <% if (r.status === 'ready') { %>
+      <form method="post" action="/messages/<%= r.id %>/sent" class="m-0" data-mark-sent>
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button class="btn btn-sm btn-outline-secondary" type="submit">Mark sent</button>
+      </form><% } %>
+    </div>
+  </div>
+  <details class="mt-2"><summary class="small">Message text</summary><pre class="summary-text mt-2 mb-0" id="msg-<%= r.id %>"><%= r.body %></pre></details>
+</article>

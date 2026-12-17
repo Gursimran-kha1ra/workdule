@@ -1,0 +1,27 @@
+<%# Clients: the account manager's view. %>
+<% const ci = clientsInfo; %>
+<section aria-labelledby="cliH" class="mb-4">
+  <h2 class="h5 mb-2" id="cliH"><i class="bi bi-buildings" aria-hidden="true"></i> Clients and sites</h2>
+  <div class="row g-3 mb-3">
+    <div class="col-6 col-lg-3"><%- include('../../partials/ui/kpi', { k: { label: 'Active sites', value: ci.sites } }) %></div>
+    <div class="col-6 col-lg-3"><%- include('../../partials/ui/kpi', { k: { label: 'Requirements, next 14 days', value: ci.upcoming, tone: ci.upcoming ? '' : 'warn' } }) %></div>
+    <div class="col-6 col-lg-3"><%- include('../../partials/ui/kpi', { k: { label: 'Coverage gaps this week', value: gaps.length, tone: gaps.length ? 'bad' : '' } }) %></div>
+    <div class="col-6 col-lg-3"><%- include('../../partials/ui/kpi', { k: { label: 'Sites missing a rate', value: new Set(ci.noBill.concat(ci.noPay).map(function (x) { return x.id; })).size, tone: (ci.noBill.length || ci.noPay.length) ? 'warn' : '' } }) %></div>
+  </div>
+  <div class="d-flex flex-wrap gap-2 mb-3">
+    <a class="btn btn-primary" href="/requirements"><i class="bi bi-list-check" aria-hidden="true"></i> Client requirements</a>
+    <a class="btn btn-outline-secondary" href="/coverage?from=<%= start %>&to=<%= end %>">Coverage this week</a>
+    <a class="btn btn-outline-secondary" href="/clients">Clients</a>
+    <a class="btn btn-outline-secondary" href="/sites">Sites</a>
+  </div>
+  <% const todo = []; ci.noBill.forEach(function (x) { todo.push([x, 'no client billing rate']); }); ci.noPay.forEach(function (x) { todo.push([x, 'no guard pay rate']); }); ci.noLocation.forEach(function (x) { todo.push([x, 'no map location (guards cannot clock in)']); }); %>
+  <% if (todo.length) { %>
+  <section class="cardx" aria-labelledby="todoH">
+    <h3 class="cardx-h h6 m-0" id="todoH">Sites to finish setting up</h3>
+    <ul class="list-group list-group-flush">
+      <% todo.slice(0, 10).forEach(function (x) { %><li class="list-group-item small d-flex justify-content-between gap-2"><span><strong><%= x[0].name %></strong>: <%= x[1] %></span><a href="/sites/<%= x[0].id %>/edit">Edit<span class="visually-hidden"> <%= x[0].name %></span></a></li><% }) %>
+    </ul>
+  </section>
+  <% } %>
+  <% if (!ci.upcoming) { %><p class="small text-muted mt-2">No client requirements entered for the next two weeks: the scheduler can't create drafts from them until you add them.</p><% } %>
+</section>

@@ -1,0 +1,36 @@
+<div class="page view-enter">
+  <%- include('../../partials/ui/page-head', { h: { title: 'Pay rates: ' + guard.name, sub: 'A shift pays the higher of the site rate and the guard rate on its date, unless overridden. Rates are frozen when a shift is published.',
+       actions: [{ href: '/guards/' + guard.id + '/edit', label: 'Back to guard', kind: 'outline-secondary' }] } }) %>
+  <div class="row g-3">
+    <div class="col-lg-7">
+      <% if (!rates.length) { %>
+        <%- include('../../partials/ui/empty-state', { e: { icon: 'cash-coin', title: 'No personal rate', text: 'Shifts use the site rate.' } }) %>
+      <% } else { %>
+      <div class="cardx"><table class="table table-x mb-0">
+        <caption class="visually-hidden">Pay rate history</caption>
+        <thead><tr><th scope="col">From</th><th scope="col" class="text-end">Rate</th><% if (canEdit) { %><th scope="col"><span class="visually-hidden">Actions</span></th><% } %></tr></thead>
+        <tbody><% rates.forEach(function (r) { %><tr>
+          <th scope="row" class="fw-normal"><%= fmt.dayLong(r.effective_from) %> <%= r.effective_from.slice(0, 4) %></th>
+          <td class="text-end"><%= fmt.money(r.rate) %> /h</td>
+          <% if (canEdit) { %><td class="text-end"><form method="post" action="/guards/<%= guard.id %>/rates/<%= r.id %>/delete" data-confirm="Remove this rate?" class="m-0">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <button class="btn btn-sm btn-outline-danger" type="submit" aria-label="Remove rate from <%= r.effective_from %>"><i class="bi bi-trash" aria-hidden="true"></i></button></form></td><% } %>
+        </tr><% }) %></tbody>
+      </table></div>
+      <% } %>
+    </div>
+    <% if (canEdit) { %>
+    <div class="col-lg-5">
+      <section class="cardx" aria-labelledby="addRateH">
+        <h2 class="cardx-h h6 m-0" id="addRateH">Add a rate</h2>
+        <form class="cardx-b" method="post" action="/guards/<%= guard.id %>/rates" novalidate>
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <%- include('../../partials/ui/field', { f: { name: 'rate', label: 'Hourly rate', type: 'money', required: true, value: values.rate, error: errors.rate } }) %>
+          <%- include('../../partials/ui/field', { f: { name: 'effective_from', label: 'Starting', type: 'date', required: true, value: values.effective_from, error: errors.effective_from } }) %>
+          <button class="btn btn-primary" type="submit">Add rate</button>
+        </form>
+      </section>
+    </div>
+    <% } %>
+  </div>
+</div>

@@ -1,0 +1,8 @@
+<%# Toast container. Server flash messages are rendered here and shown by js/core/toast.js; toasts are announced politely. %>
+<div class="toast-container position-fixed top-0 end-0 p-3" style="z-index:2100" id="toasts" aria-live="polite" aria-atomic="true">
+  <% (locals.flash || []).forEach(function (m) { %>
+  <div class="toast align-items-center text-bg-<%= m.type === 'danger' ? 'danger' : m.type === 'warning' ? 'warning' : 'success' %> border-0" role="status" data-autoshow>
+    <div class="d-flex"><div class="toast-body"><%= m.message %></div><button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button></div>
+  </div>
+  <% }) %>
+</div>

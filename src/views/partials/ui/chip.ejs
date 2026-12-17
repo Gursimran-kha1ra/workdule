@@ -1,0 +1,16 @@
+<%#
+  Shift chip. include('partials/ui/chip', { s: shift, i: index })
+  Draft = stripes + DRAFT tag + dashed edge; open = OPEN tag. Never colour alone.
+%>
+<% const label = [s.position_name + ', ' + s.range + (s.overnight ? ' next day' : ''), fmt.hours(s.hours) + ' hours', s.site_name,
+     s.guard_name || 'open shift', s.draft ? 'draft' : '', s.long ? 'part of a stretch over 12 hours' : '',
+     s.severity === 'error' ? 'has a problem, open to see' : s.severity === 'warning' ? 'has a warning, open to see' : '',
+     s.status === 'published' && s.guard_id ? (s.acknowledged_at ? 'guard acknowledged' : 'guard has not acknowledged') : '',
+     s.recorded_in_at ? (s.recorded_out_at ? 'clocked in and out' : 'clocked in') : ''].filter(Boolean).join(', '); %>
+<a href="/shifts/<%= s.id %>/edit" data-editor-open="/shifts/<%= s.id %>/edit" class="chip<%= s.draft ? ' draft' : '' %>" style="--c:<%= s.position_color %>;--i:<%= Math.min(i || 0, 14) %>"
+  data-shift="<%= s.id %>" data-site="<%= s.site_id %>" data-position="<%= s.position_id %>" data-status="<%= s.status %>" data-overnight="<%= s.overnight ? 1 : 0 %>"
+  aria-label="<%= label %>" title="<%= s.label_original ? 'Roster label: ' + s.label_original : '' %>">
+  <div class="t1"><%= s.site_name %><% if (s.open) { %><span class="tag open">OPEN</span><% } %><% if (s.draft) { %><span class="tag draft">DRAFT</span><% } %><% if (s.long) { %><span class="tag long">12h+</span><% } %><% if (s.severity) { %><span class="tag <%= s.severity === 'error' ? 'err' : 'warn' %>" aria-hidden="true">!</span><% } %></div>
+  <div class="t2"><%= s.range %> · <%= s.position_name %></div>
+  <% if (s.status === 'published' && s.guard_id) { %><div class="t3" aria-hidden="true"><% if (s.acknowledged_at) { %><i class="bi bi-check2"></i> acknowledged<% } %><% if (s.recorded_in_at) { %> <span class="tag <%= s.recorded_out_at ? 'done' : 'in' %>"><%= s.recorded_out_at ? 'DONE' : 'IN' %></span><% } %></div><% } %>
+</a>

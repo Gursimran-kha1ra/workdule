@@ -1,0 +1,25 @@
+<% if (locals.org) { %>
+<div class="org-banner mb-4">
+  <span class="avatar" aria-hidden="true"><%= fmt.initials(org.name) %></span>
+  <div><div class="fw-semibold"><%= org.name %></div><div class="small text-muted"><%= org.slug %>.<%= appDomain %></div></div>
+  <a href="<%= tenantSource === 'query' ? '/?org=' : rootUrl %>" class="ms-auto small">Switch</a>
+</div>
+<% } else { %>
+<div class="d-flex align-items-center gap-3 mb-4"><div class="logo" aria-hidden="true">W</div><div><h1 class="h5 m-0">Workdule staff</h1><div class="small text-muted">Platform console</div></div></div>
+<% } %>
+<h1 class="h5 mb-3">Log in</h1>
+<% if (locals.message) { %><div class="alert alert-danger py-2" role="alert"><%= message %></div><% } %>
+<form method="post" action="/login" novalidate>
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <% if (locals.next) { %><input type="hidden" name="next" value="<%= next %>"><% } %>
+  <%- include('../../partials/ui/field', { f: { name: 'email', label: 'Email', type: 'email', value: values.email, error: errors.email, required: true, autocomplete: 'username' } }) %>
+  <%- include('../../partials/ui/field', { f: { name: 'password', label: 'Password', type: 'password', error: errors.password, required: true, autocomplete: 'current-password' } }) %>
+  <div class="d-flex justify-content-between mb-3 small">
+    <div class="form-check"><input class="form-check-input" type="checkbox" id="f_remember" name="remember" value="1"><label class="form-check-label" for="f_remember">Keep me signed in (30 days)</label></div>
+    <a href="/password/forgot">Forgot password?</a>
+  </div>
+  <button class="btn btn-primary w-100" type="submit">Log in</button>
+</form>
+<% if (locals.org) { %>
+<p class="small text-muted mt-3 mb-0"><i class="bi bi-shield-lock" aria-hidden="true"></i> Only <%= org.name %> accounts can sign in here. Each organization's data is kept separate.</p>
+<% } %>

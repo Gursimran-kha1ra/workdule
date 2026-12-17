@@ -1,0 +1,8 @@
+<h1 class="h5 mb-2">Two-step login is on</h1>
+<p class="small">Save these <strong>recovery codes</strong> somewhere safe (a password manager). Each works once if you lose your phone. They are not shown again.</p>
+<ol class="summary-text" id="codes" style="columns:2"><% codes.forEach(function (c) { %><li><%= c %></li><% }) %></ol>
+<div class="d-flex gap-2">
+  <button class="btn btn-outline-secondary" type="button" data-copy="#codes"><i class="bi bi-clipboard" aria-hidden="true"></i> Copy codes</button>
+  <a class="btn btn-primary ms-auto" href="<%= next %>">I've saved them, continue</a>
+</div>
+<script type="module" src="/js/features/copy.js"></script>

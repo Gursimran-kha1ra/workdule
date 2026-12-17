@@ -1,0 +1,75 @@
+# Render Blueprint: one web service + one PostgreSQL database.
+# Render reads this when you choose New > Blueprint and pick this GitHub repository.
+# Step-by-step instructions: docs/GO-LIVE.md
+#
+# Plans are left at Render's paid defaults on purpose:
+#   - free web services go to sleep when idle (a guard pressing Clock in would wait ~1 minute)
+#   - only paid databases have point-in-time recovery (backups)
+# You can change the instance sizes in the Render dashboard at any time.
+
+services:
+  - type: web
+    name: workdule
+    runtime: node
+    region: oregon
+    buildCommand: npm ci
+    preDeployCommand: npm run db:migrate
+    startCommand: node server.js
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "24"
+      # Your domain WITHOUT the company part, e.g. mydomain.com  (companies then live at
+      # transworld.mydomain.com). Render asks for it when you create the Blueprint.
+      - key: APP_DOMAIN
+        sync: false
+      - key: TRUST_PROXY
+        value: "true"
+      - key: ALLOW_ORG_QUERY
+        value: "false"
+      # Random secrets, generated once by Render. Copy ENCRYPTION_KEY into your password manager.
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: ENCRYPTION_KEY
+        generateValue: true
+      # One database user on Render: the app and the migrations use the same connection.
+      # Safe because every company table FORCEs row-level security and Render's user has no
+      # BYPASSRLS; the app checks this at start-up and refuses to run otherwise.
+      - key: DATABASE_URL
+        fromDatabase:
+          name: workdule-db
+          property: connectionString
+      - key: OWNER_DATABASE_URL
+        fromDatabase:
+          name: workdule-db
+          property: connectionString
+      # Login: password only for the pilot. See .env.example before turning these on.
+      - key: TWO_STEP
+        value: "off"
+      - key: EMAIL_LOGIN_CODE
+        value: "false"
+      - key: USER_INVITES
+        value: "false"
+      # No email yet: password-reset links appear in the Render logs.
+      - key: MAILER
+        value: console
+      - key: GEOCODER
+        value: nominatim
+      # Time clock alerts: checked every minute in the app; phone push stays off for now.
+      - key: ALERTS_JOB
+        value: "true"
+      - key: PUSH_ALERTS
+        value: "off"
+      - key: GEOCODER_EMAIL
+        sync: false
+
+databases:
+  - name: workdule-db
+    region: oregon
+    databaseName: workdule
+    user: workdule
+    postgresMajorVersion: "16"
+    # Only the Workdule service (Render's private network) can connect; nothing from the internet.
+    ipAllowList: []

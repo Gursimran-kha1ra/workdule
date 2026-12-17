@@ -1,0 +1,22 @@
+<div class="d-flex align-items-center gap-3 mb-4">
+  <div class="logo" aria-hidden="true">W</div>
+  <div><h1 class="h4 m-0">Sign in to Workdule</h1><div class="text-muted small">Scheduling &amp; payroll hours for security teams</div></div>
+</div>
+<form method="post" action="/find" novalidate>
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <label for="f_slug" class="form-label fw-semibold">Your organization's address</label>
+  <div class="input-group domain-input mb-2">
+    <input id="f_slug" name="slug" class="form-control form-control-lg<%= errors.slug ? ' is-invalid' : '' %>" value="<%= values.slug || '' %>"
+      autocomplete="organization" autocapitalize="none" spellcheck="false" required pattern="[a-z0-9-]{3,40}"
+      aria-describedby="orgHelp<%= errors.slug ? ' orgErr' : '' %>"<% if (errors.slug) { %> aria-invalid="true"<% } %>>
+    <span class="input-group-text">.<%= appDomain %></span>
+  </div>
+  <% if (errors.slug) { %><div id="orgErr" class="invalid-feedback d-block mb-2"><%= errors.slug %></div><% } %>
+  <div id="orgHelp" class="form-text mb-3">Your company admin can tell you this. Example: <code>transworld</code></div>
+  <button class="btn btn-primary btn-lg w-100" type="submit">Continue</button>
+</form>
+<% if (isDev) { %>
+<p class="small text-muted mt-3 mb-0">Dev: subdomains like <code>transworld.localhost</code> work in Chrome, Edge and Firefox. Without them, use <a href="/?org=transworld">?org=transworld</a>.</p>
+<% } %>
+<hr class="my-4">
+<div class="small text-muted text-center"><a href="/login">Workdule staff sign in</a></div>

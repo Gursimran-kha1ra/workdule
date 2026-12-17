@@ -1,0 +1,13 @@
+<div class="page view-enter">
+  <%- include('../../partials/ui/page-head', { h: { title: batch ? 'Messages from this publish' : 'Messages', sub: 'Tap "Open WhatsApp" to send each one from the company phone, then mark it sent.',
+       actions: batch ? [{ href: '/messages', label: 'All messages', kind: 'outline-secondary' }] : [] } }) %>
+  <% if (!rows.length) { %>
+    <%- include('../../partials/ui/empty-state', { e: { icon: 'chat-dots', title: 'No messages yet', text: 'Messages appear here when you publish a schedule or prepare payroll messages.' } }) %>
+  <% } else { %>
+  <div class="vstack gap-2">
+    <% rows.forEach(function (r) { %>
+    <%- include('../../partials/ui/message-card', { r: r }) %>
+    <% }) %>
+  </div>
+  <% } %>
+</div>

@@ -1,0 +1,6 @@
+<div class="<%= locals.currentUser && locals.menu && menu.length ? 'page' : '' %>">
+  <h1 class="h4"><%= status === 404 ? 'Not found' : status === 403 ? 'No access' : status === 429 ? 'Slow down' : 'Something went wrong' %></h1>
+  <p class="text-muted"><%= message %></p>
+  <a class="btn btn-outline-primary" href="/">Go to start</a>
+  <% if (locals.stack) { %><pre class="small mt-4 p-3 bg-light border rounded" style="white-space:pre-wrap"><%= stack %></pre><% } %>
+</div>

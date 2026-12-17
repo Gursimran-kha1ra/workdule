@@ -1,0 +1,104 @@
+<div class="page view-enter">
+  <%- include('../../partials/ui/page-head', { h: { title: 'Time clock', sub: can('timeclock.approve') ? 'Approve what pays. Clocked times pay only after approval; "Pay scheduled" ignores early clock-ins and late clock-outs.' : 'Read-only for payroll. If hours look wrong, use "Ask to verify": the scheduler checks and answers.' } }) %>
+  <p class="small text-muted mb-3"><i class="bi bi-bell" aria-hidden="true"></i> A shift with no clock-in <%= orgTimeclock.missedAlertMin %> minutes after it starts raises an alert here and on the Time clock tab.
+    <button class="btn btn-sm btn-link p-0 align-baseline" type="button" data-enable-desktop-alerts hidden>Also show desktop notifications</button></p>
+  <form class="d-flex flex-wrap gap-2 align-items-end mb-3" method="get" action="/timeclock">
+    <div><label class="form-label small" for="tFrom">From</label><input class="form-control form-control-sm" type="date" id="tFrom" name="from" value="<%= from %>"></div>
+    <div><label class="form-label small" for="tTo">To</label><input class="form-control form-control-sm" type="date" id="tTo" name="to" value="<%= to %>"></div>
+    <div><label class="form-label small" for="tShow">Show</label>
+      <select class="form-select form-select-sm" id="tShow" name="show"><option value="review"<%= filter === 'review' ? ' selected' : '' %>>Needs review</option><option value="all"<%= filter === 'all' ? ' selected' : '' %>>All shifts</option></select></div>
+    <button class="btn btn-sm btn-outline-secondary" type="submit">Show</button>
+  </form>
+  <% const offApp = rows.filter(function (r) { return r.offApp && r.canApprove; }).length; if (offApp) { %>
+  <form method="post" action="/timeclock/approve-off-app" class="alert alert-info d-flex flex-wrap align-items-center gap-2">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="from" value="<%= from %>"><input type="hidden" name="to" value="<%= to %>">
+    <span><strong><%= offApp %></strong> finished shift<%= offApp === 1 ? '' : 's' %> by guards who are not on the app yet.</span>
+    <button class="btn btn-sm btn-primary ms-auto" type="submit">Approve all at scheduled times</button>
+  </form>
+  <% } %>
+  <% if (!rows.length) { %>
+    <%- include('../../partials/ui/empty-state', { e: { icon: 'clock-history', title: filter === 'review' ? 'Nothing to review' : 'No published shifts in these dates' } }) %>
+  <% } else { %>
+  <% const FLAG = { late: ['Late', 'warning'], early_leave: ['Left early', 'warning'], outside_radius: ['Outside radius', 'danger'], outside_on_clock_out: ['Clocked out away from site', 'warning'],
+       imprecise_location: ['Imprecise location', 'warning'], no_position: ['No location', 'danger'], exception: ['Asked for approval', 'info'], no_site_location: ['Site has no location set', 'secondary'], manual: ['Corrected', 'secondary'] }; %>
+  <div class="vstack gap-2">
+  <% rows.forEach(function (r) { %>
+    <article class="cardx p-3">
+      <div class="d-flex flex-wrap gap-2 align-items-center">
+        <strong><%= r.guard_name %></strong>
+        <span><%= fmt.dowDdMon(r.date) %> · <%= String(r.start_time).slice(0,5) %>–<%= String(r.end_time).slice(0,5) %> · <%= r.position_name %> · <%= r.site_name %></span>
+        <span class="ms-auto">
+          <% if (r.no_show) { %><span class="badge text-bg-dark">No-show</span>
+          <% } else if (r.status === 'approved') { %><span class="badge text-bg-success">Approved</span>
+          <% } else if (r.missing) { %><span class="badge text-bg-danger">No clock-in</span>
+          <% } else if (r.offApp) { %><span class="badge text-bg-secondary">Not on the app</span>
+          <% } else if (r.status === 'open') { %><span class="badge text-bg-primary">On shift</span>
+          <% } else if (r.status === 'pending') { %><span class="badge text-bg-warning">Needs approval</span>
+          <% } else if (r.status === 'submitted') { %><span class="badge text-bg-info">Clocked out</span>
+          <% } else { %><span class="badge text-bg-light text-muted">Not started</span><% } %>
+        </span>
+      </div>
+      <% if (r.entry_id && !r.no_show) { %>
+      <div class="small mt-1">
+        Clocked: <strong><%= r.inLocal ? r.inLocal.time : '—' %></strong> to <strong><%= r.outLocal ? r.outLocal.time : '—' %></strong>
+        <% if (r.in_distance_m != null) { %> · <%= r.in_distance_m %> m from site (± <%= r.in_accuracy_m || '?' %> m)<% } %>
+        <% if (r.adjusted_reason) { %> · pays <%= r.payIn ? r.payIn.time : '' %>–<%= r.payOut ? r.payOut.time : '' %> (corrected: <%= r.adjusted_reason %>)<% } %>
+        <% (r.flags || []).forEach(function (fl) { const x = FLAG[fl] || [fl, 'secondary']; %> <span class="badge text-bg-<%= x[1] %>"><%= x[0] %></span><% }) %>
+      </div>
+      <% if (r.exception_reason) { %><div class="small mt-1">Guard's reason: “<%= r.exception_reason %>”</div><% } %>
+      <% } %>
+      <% if (r.query) { %>
+      <div class="alert alert-warning small py-2 px-3 mt-2 mb-0">
+        <strong><i class="bi bi-question-circle" aria-hidden="true"></i> Payroll asks<%= r.query.by ? ' (' + r.query.by + ')' : '' %>:</strong> <%= r.query.note %>
+        <% if (can('hours.answer') && r.canApprove) { %>
+        <form method="post" action="/queries/<%= r.query.id %>/answer" class="d-flex flex-wrap gap-2 mt-2">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <label class="visually-hidden" for="qa<%= r.id %>">Answer to payroll</label>
+          <input class="form-control form-control-sm flex-grow-1" id="qa<%= r.id %>" name="answer" maxlength="500" placeholder="Checked with the supervisor, times are right">
+          <button class="btn btn-sm btn-outline-dark" type="submit">Checked, no change</button>
+        </form>
+        <div class="text-muted mt-1">Approving, correcting or marking a no-show also answers it.</div>
+        <% } %>
+      </div>
+      <% } %>
+      <% if (!r.query && can('hours.query') && r.started) { %>
+      <details class="mt-2">
+        <summary class="btn btn-sm btn-outline-warning">Ask to verify</summary>
+        <form method="post" action="/timeclock/<%= r.id %>/ask" class="d-flex flex-wrap gap-2 mt-2">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <label class="visually-hidden" for="qn<%= r.id %>">What should be checked</label>
+          <input class="form-control form-control-sm flex-grow-1" id="qn<%= r.id %>" name="note" required maxlength="500" placeholder="e.g. Clock-out looks late, please confirm with the supervisor">
+          <button class="btn btn-sm btn-warning" type="submit">Send to scheduler</button>
+        </form>
+      </details>
+      <% } %>
+      <% if (r.canApprove && r.status !== 'approved' && r.started) { %>
+      <div class="d-flex flex-wrap gap-2 mt-2">
+        <% if (r.entry_id && (r.outLocal || r.payOut)) { %>
+        <form method="post" action="/timeclock/<%= r.id %>/approve" class="m-0"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="mode" value="actual">
+          <button class="btn btn-sm btn-success" type="submit">Approve clocked times</button></form>
+        <% } %>
+        <% if (r.entry_id || r.ended) { %>
+        <form method="post" action="/timeclock/<%= r.id %>/approve" class="m-0"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="mode" value="scheduled">
+          <button class="btn btn-sm btn-outline-success" type="submit">Pay scheduled times</button></form>
+        <% } %>
+        <details class="d-inline-block">
+          <summary class="btn btn-sm btn-outline-secondary">Correct times</summary>
+          <form method="post" action="/timeclock/<%= r.id %>/correct" class="d-flex flex-wrap gap-2 align-items-end mt-2">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <div><label class="form-label small" for="ci<%= r.id %>">In</label><input class="form-control form-control-sm" type="time" id="ci<%= r.id %>" name="clock_in" value="<%= r.inLocal ? r.inLocal.time : String(r.start_time).slice(0,5) %>" required></div>
+            <div><label class="form-label small" for="co<%= r.id %>">Out</label><input class="form-control form-control-sm" type="time" id="co<%= r.id %>" name="clock_out" value="<%= r.outLocal ? r.outLocal.time : String(r.end_time).slice(0,5) %>" required></div>
+            <div class="flex-grow-1"><label class="form-label small" for="cr<%= r.id %>">Reason</label><input class="form-control form-control-sm" id="cr<%= r.id %>" name="reason" required placeholder="e.g. forgot to clock out, confirmed by supervisor"></div>
+            <button class="btn btn-sm btn-primary" type="submit">Save and approve</button>
+          </form>
+        </details>
+        <form method="post" action="/timeclock/<%= r.id %>/no-show" class="m-0" data-confirm="Mark <%= r.guard_name %> as a no-show? The shift pays 0 h.">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <button class="btn btn-sm btn-outline-danger" type="submit">No-show</button></form>
+      </div>
+      <% } %>
+    </article>
+  <% }) %>
+  </div>
+  <% } %>
+</div>

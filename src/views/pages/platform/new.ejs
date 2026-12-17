@@ -1,0 +1,25 @@
+<div class="page view-enter">
+  <%- include('../../partials/ui/page-head', { h: { title: 'New company', sub: 'Creates the company, its default positions and teams, and its Owner login. Nothing else.' } }) %>
+  <div class="cardx form-narrow">
+    <form class="cardx-b" method="post" action="/platform/orgs">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <% if (problems.length) { %><div class="alert alert-danger" role="alert"><ul class="mb-0 ps-3"><% problems.forEach(function (p) { %><li><%= p %></li><% }) %></ul></div><% } %>
+      <div class="mb-3"><label class="form-label fw-semibold" for="f_name">Company name</label><input class="form-control" id="f_name" name="name" required maxlength="120" value="<%= values.name || '' %>"></div>
+      <div class="mb-3"><label class="form-label fw-semibold" for="f_slug">Web address</label>
+        <div class="input-group"><input class="form-control" id="f_slug" name="slug" required pattern="[a-z0-9][a-z0-9-]{1,38}[a-z0-9]" value="<%= values.slug || '' %>" aria-describedby="slugHelp"><span class="input-group-text">.<%= appDomain %></span></div>
+        <div id="slugHelp" class="form-text">3–40 lower-case letters, digits or dashes. It cannot be changed later.</div></div>
+      <div class="row g-2 mb-3">
+        <div class="col-sm-6"><label class="form-label fw-semibold" for="f_tz">Time zone</label><input class="form-control" id="f_tz" name="timezone" required value="<%= values.timezone %>"></div>
+        <div class="col-sm-6"><label class="form-label fw-semibold" for="f_pc">Pay cycle</label>
+          <select class="form-select" id="f_pc" name="payCycle"><% payCycles.forEach(function (p) { %><option value="<%= p[0] %>"<%= values.payCycle === p[0] ? ' selected' : '' %>><%= p[1] %></option><% }) %></select></div>
+      </div>
+      <div class="mb-3"><label class="form-label fw-semibold" for="f_plan">Plan</label>
+        <select class="form-select" id="f_plan" name="plan"><% plans.forEach(function (p) { %><option value="<%= p.key %>"<%= values.plan === p.key ? ' selected' : '' %>><%= p.label %></option><% }) %></select>
+        <div class="form-text">Single modules can be switched on or off afterwards.</div></div>
+      <h2 class="h6 mt-4">Owner (key holder)</h2>
+      <div class="mb-3"><label class="form-label fw-semibold" for="f_an">Name</label><input class="form-control" id="f_an" name="adminName" required value="<%= values.adminName || '' %>"></div>
+      <div class="mb-3"><label class="form-label fw-semibold" for="f_ae">Email (login)</label><input class="form-control" id="f_ae" name="adminEmail" type="email" required value="<%= values.adminEmail || '' %>"></div>
+      <div class="d-flex gap-2 mt-4"><button class="btn btn-primary" type="submit">Create company</button><a class="btn btn-light" href="/platform/orgs">Cancel</a></div>
+    </form>
+  </div>
+</div>

@@ -1,0 +1,26 @@
+<% if (resource.formAssets) { resource.formAssets.css.forEach(function (h) { %><link rel="stylesheet" href="<%= h %>"><% }); resource.formAssets.scripts.forEach(function (src) { %><script<%- locals.nonceAttr || "" %> src="<%= src %>"></script><% }); resource.formAssets.modules.forEach(function (src) { %><script<%- locals.nonceAttr || "" %> type="module" src="<%= src %>"></script><% }); } %>
+<div class="page view-enter">
+  <%- include('../../partials/ui/page-head', { h: { title: title + (record && record.name ? ': ' + record.name : ''),
+       actions: (links || []).map(function (l) { return { href: l.href, label: l.label, icon: l.icon, kind: 'outline-secondary' }; }) } }) %>
+  <div class="cardx form-narrow">
+    <form class="cardx-b" method="post" action="<%= record ? base + '/' + record.id : base %>" novalidate>
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <% if (errors._form) { %><div class="alert alert-danger" role="alert"><%= errors._form %></div><% } %>
+      <% fields.forEach(function (fd) { %>
+        <%- include('../../partials/ui/field', { f: { name: fd.name, label: fd.label, type: fd.type, value: values ? values[fd.name] : '',
+             error: errors[fd.name], help: fd.help, required: fd.required, rows: fd.rows, options: options[fd.name], disabled: !editable.has(fd.name) } }) %>
+      <% }) %>
+      <% if (resource.formExtra) { %><%- include('../../' + resource.formExtra, { values: values, errors: errors }) %><% } %>
+      <div class="d-flex gap-2 mt-4">
+        <button class="btn btn-primary" type="submit">Save</button>
+        <a class="btn btn-light" href="<%= base %>">Cancel</a>
+      </div>
+    </form>
+  </div>
+  <% if (record) { %>
+  <form class="mt-3" method="post" action="<%= base %>/<%= record.id %>/delete" data-confirm="Delete this <%= resource.label.toLowerCase() %>? This cannot be undone.">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <button class="btn btn-outline-danger btn-sm" type="submit"><i class="bi bi-trash" aria-hidden="true"></i> Delete <%= resource.label.toLowerCase() %></button>
+  </form>
+  <% } %>
+</div>

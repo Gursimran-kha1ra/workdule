@@ -1,0 +1,53 @@
+{
+  "name": "workdule",
+  "version": "0.1.0",
+  "private": true,
+  "type": "commonjs",
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "bootstrap": "5.3",
+    "bootstrap-icons": "^1.13.2",
+    "connect-pg-simple": "^10.0.0",
+    "dotenv": "^18.0.10",
+    "ejs": "^7.0.2",
+    "express": "^5.3.0",
+    "express-ejs-layouts": "^2.5.1",
+    "express-rate-limit": "^8.7.6",
+    "express-session": "^1.19.0",
+    "helmet": "^9.0.0",
+    "knex": "^3.3.0",
+    "leaflet": "^1.9.4",
+    "nodemailer": "^10.6.7",
+    "pg": "^8.23.1",
+    "qrcode": "^1.5.4",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "exceljs": "^4.4.0",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.3",
+    "supertest": "^7.3.2",
+    "vitest": "^5.1.2"
+  },
+  "description": "Workdule: multi-company scheduling and payroll hours for security guard companies",
+  "main": "server.js",
+  "scripts": {
+    "dev": "node --watch-path=src --watch-path=server.js server.js",
+    "start": "node server.js",
+    "db:setup": "node scripts/db-setup.js",
+    "db:migrate": "knex migrate:latest",
+    "db:rollback": "knex migrate:rollback",
+    "db:seed": "knex seed:run",
+    "db:reset": "knex migrate:rollback --all && knex migrate:latest && knex seed:run",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "eslint .",
+    "format": "prettier --write \"src/**/*.js\" \"tests/**/*.js\" \"public/js/**/*.js\" \"db/**/*.js\"",
+    "db:seed:no-demo": "node scripts/seed-no-demo.js"
+  }
+}

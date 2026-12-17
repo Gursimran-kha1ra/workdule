@@ -1,0 +1,25 @@
+<div class="page view-enter">
+  <%- include('../../partials/ui/page-head', { h: { title: 'Roles', sub: 'What each job can do in ' + org.name + '. The Owner always has everything. Nobody can give a permission they do not have.',
+       actions: [{ href: '/roles/new', label: 'New role', icon: 'plus-lg' }] } }) %>
+  <div class="row g-3">
+  <% roles.forEach(function (r) { %>
+    <div class="col-md-6 col-xl-4">
+      <div class="cardx h-100"><div class="cardx-b">
+        <div class="d-flex align-items-start gap-2">
+          <h2 class="h6 mb-1 flex-grow-1"><%= r.label %></h2>
+          <% if (r.kind === 'custom') { %><span class="badge text-bg-info">Your role</span><% } else if (r.changed) { %><span class="badge text-bg-warning">Changed</span><% } %>
+          <% if (r.fixed) { %><span class="badge text-bg-light border">Fixed</span><% } %>
+        </div>
+        <div class="small text-muted mb-2"><%= r.users %> active user<%= r.users === 1 ? '' : 's' %><% if (r.scope === 'own_sites') { %> · own sites only<% } %></div>
+        <ul class="small mb-2 ps-3 role-perms">
+          <% groups.forEach(function (g) { const n = g.perms.filter(function (p) { return r.perms.has(p.key); }); if (!n.length) return; %>
+            <li><strong><%= g.label %><% if (!g.on) { %> (off)<% } %>:</strong> <%= n.map(function (p) { return p.label; }).join(', ') %></li>
+          <% }) %>
+        </ul>
+        <% if (r.editable) { %><a class="btn btn-sm btn-outline-primary" href="/roles/<%= r.key %>/edit"><i class="bi bi-pencil" aria-hidden="true"></i> Edit</a><% } %>
+      </div></div>
+    </div>
+  <% }) %>
+  </div>
+  <p class="small text-muted mt-3">Modules marked “(off)” are not in your plan: those permissions do nothing until Noorix Labs switches the module on.</p>
+</div>

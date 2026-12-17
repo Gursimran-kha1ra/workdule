@@ -1,0 +1,168 @@
+<% const c = report.cycle; const t = report.totals; const h2 = function (h) { return String(Math.round(h * 100) / 100); };
+   const money = function (n) { return n == null ? '—' : '$' + Number(n).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }; %>
+<div class="page view-enter payroll">
+  <div class="page-head">
+    <div>
+      <h1>Payroll</h1>
+      <% if (full) { %><div class="sub">Approved hours for one pay cycle, with an overtime and gross pay <strong>estimate</strong>. No tax, CPP or EI: your payroll provider calculates those.</div>
+      <% } else { %><div class="sub">Each guard's hours for one pay cycle, ready to send by WhatsApp. Hours only: no pay amounts.</div><% } %>
+    </div>
+  </div>
+
+  <nav class="d-flex align-items-center gap-2 flex-wrap mb-3" aria-label="Pay cycle">
+    <a class="btn btn-sm btn-outline-secondary" href="/payroll?cycle=<%= prev %>" aria-label="Previous pay cycle"><i class="bi bi-chevron-left" aria-hidden="true"></i></a>
+    <h2 class="h5 m-0" id="cycleTitle">Pay cycle <%= fmt.dayMonth(c.start) %> – <%= fmt.dayMonth(c.end) %> <%= c.end.slice(0, 4) %></h2>
+    <a class="btn btn-sm btn-outline-secondary" href="/payroll?cycle=<%= next %>" aria-label="Next pay cycle"><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+    <a class="btn btn-sm btn-link" href="/payroll">Cycle to pay</a>
+  </nav>
+
+  <div class="row g-3 mb-3">
+    <div class="col-6 col-lg"><%- include('../../partials/ui/kpi', { k: { label: 'Guards', value: t.guards } }) %></div>
+    <div class="col-6 col-lg"><%- include('../../partials/ui/kpi', { k: { label: 'Total hours', value: t.hours, decimals: 2 } }) %></div>
+    <% if (full) { %><div class="col-6 col-lg"><%- include('../../partials/ui/kpi', { k: { label: 'Overtime h (1.5× / 2×)', value: t.ot15 + t.ot2, decimals: 2, tone: (t.ot15 + t.ot2) > 0 ? 'warn' : '' } }) %></div><% } %>
+    <div class="col-6 col-lg"><%- include('../../partials/ui/kpi', { k: { label: 'Shifts not approved', value: t.notApproved, tone: t.notApproved ? 'bad' : '' } }) %></div>
+    <% if (full) { %><div class="col-12 col-lg">
+      <div class="cardx kpi"><div class="num"><%= t.pay == null ? (t.payPartial ? money(t.payPartial) + '+' : '—') : money(t.pay) %></div><div class="lbl">Est. gross pay</div></div>
+    </div><% } %>
+  </div>
+
+  <% if (t.notApproved || t.notEnded || (full && t.missingRate)) { %>
+  <div class="alert alert-warning small" role="status">
+    <ul class="mb-0 ps-3">
+      <% if (t.notApproved) { %><li><strong><%= t.notApproved %> shift<%= t.notApproved === 1 ? '' : 's' %> not approved yet</strong>, counted at scheduled times. Approve them on <a href="/timeclock?from=<%= c.start %>&to=<%= c.end %>">Time clock</a> first for exact hours.</li><% } %>
+      <% if (t.notEnded) { %><li><%= t.notEnded %> shift<%= t.notEnded === 1 ? ' is' : 's are' %> still to be worked in this cycle.</li><% } %>
+      <% if (full && t.missingRate) { %><li><%= t.missingRate %> shift<%= t.missingRate === 1 ? ' has' : 's have' %> no pay rate, so the pay estimate is incomplete. Set a pay rate on the site, or on the guard (People → Pay rates).</li><% } %>
+    </ul>
+  </div>
+  <% } %>
+
+  <% if (!report.guards.length) { %>
+    <%- include('../../partials/ui/empty-state', { e: { icon: 'cash-stack', title: 'No hours in this cycle', text: 'Published shifts with a guard appear here.' } }) %>
+  <% } else { %>
+  <div class="cardx mb-3">
+    <div class="table-responsive">
+      <table class="table table-sm align-middle mb-0 payroll-table">
+        <caption class="visually-hidden">Hours per guard, pay cycle <%= c.start %> to <%= c.end %></caption>
+        <thead><tr>
+          <th scope="col">Guard</th><th scope="col" class="text-end">Shifts</th><th scope="col" class="text-end">Hours</th>
+          <% if (full) { %><th scope="col" class="text-end">Regular</th><th scope="col" class="text-end">OT 1.5×</th><th scope="col" class="text-end">OT 2×</th>
+          <th scope="col" class="text-end">Est. pay</th><% } %><th scope="col">Status</th>
+        </tr></thead>
+        <tbody>
+          <% report.guards.forEach(function (g) { %>
+          <tr>
+            <th scope="row">
+              <details class="pay-details">
+                <summary><%= g.name %><% if (g.status !== 'active') { %> <small class="text-muted">(inactive)</small><% } %></summary>
+                <ul class="list-unstyled small mt-2 mb-1">
+                  <% g.shifts.forEach(function (x) { %>
+                  <li><%= fmt.dowDdMon(x.date) %> · <%= x.site %> · <%= x.from %>–<%= x.to %> · <strong><%= h2(x.hours) %> h</strong>
+                    <% if (full && (x.ot15 > 0.004 || x.ot2 > 0.004)) { %><span class="text-warning-emphasis"> (OT <%= h2(x.ot15) %> / <%= h2(x.ot2) %>)</span><% } %>
+                    <% if (x.cancelled) { %><span class="badge text-bg-light">cancelled</span><% } else if (x.noShow) { %><span class="badge text-bg-secondary">no-show</span><% } else if (!x.approved) { %><span class="badge text-bg-warning"><%= x.ended ? 'not approved' : 'upcoming' %></span><% } %>
+                    <% if (full) { %><% if (x.rate == null && x.hours > 0) { %><span class="badge text-bg-light">no rate</span><% } else if (x.rate != null) { %><span class="text-muted"> @ <%= money(x.rate) %></span><% } %><% } %>
+                  </li>
+                  <% }) %>
+                </ul>
+              </details>
+            </th>
+            <td class="text-end"><%= g.shifts.length %></td>
+            <td class="text-end fw-semibold"><%= h2(g.hours) %></td>
+            <% if (full) { %><td class="text-end"><%= h2(g.regular) %></td>
+            <td class="text-end<%= g.ot15 > 0.004 ? ' text-warning-emphasis fw-semibold' : '' %>"><%= h2(g.ot15) %></td>
+            <td class="text-end<%= g.ot2 > 0.004 ? ' text-danger fw-semibold' : '' %>"><%= h2(g.ot2) %></td>
+            <td class="text-end"><%= g.pay == null ? (g.payPartial ? money(g.payPartial) + '+' : '—') : money(g.pay) %></td><% } %>
+            <td><% if (g.notApproved) { %><span class="badge text-bg-warning"><%= g.notApproved %> to approve</span><% } else if (g.notEnded) { %><span class="badge text-bg-light"><%= g.notEnded %> upcoming</span><% } else { %><span class="badge text-bg-success">all approved</span><% } %></td>
+          </tr>
+          <% }) %>
+        </tbody>
+        <tfoot><tr class="fw-semibold">
+          <th scope="row">Total</th><td class="text-end"><%= report.guards.reduce(function (a, g) { return a + g.shifts.length; }, 0) %></td>
+          <td class="text-end"><%= h2(t.hours) %></td><% if (full) { %><td class="text-end"><%= h2(t.regular) %></td><td class="text-end"><%= h2(t.ot15) %></td><td class="text-end"><%= h2(t.ot2) %></td>
+          <td class="text-end"><%= t.pay == null ? (t.payPartial ? money(t.payPartial) + '+' : '—') : money(t.pay) %></td><% } %><td></td>
+        </tr></tfoot>
+      </table>
+    </div>
+    <% if (full) { %><div class="small text-muted px-3 py-2 border-top">Overtime estimate (BC rules): 1.5× over <%= report.otRules.dailyRegular %> h a day, 2× over <%= report.otRules.dailyDouble %> h a day, 1.5× over <%= report.otRules.weeklyRegular %> h a week (Sunday–Saturday, first <%= report.otRules.dailyRegular %> h of each day). A shift counts on the day it starts. Averaging agreements and statutory holidays are not included.</div><% } %>
+  </div>
+  <% } %>
+
+  <div class="row g-3">
+    <div class="col-lg-7">
+      <section class="cardx" aria-labelledby="exportTitle" id="export">
+        <div class="cardx-h" id="exportTitle"><i class="bi bi-file-earmark-spreadsheet" aria-hidden="true"></i> Hours file for payroll or the accountant</div>
+        <div class="cardx-b">
+          <p class="small mb-2">Creates one file with every shift's hours for this cycle, ready to import into payroll software. Send it by WhatsApp (text) or by email (as an attachment). Email needs an email account set up for the company.</p>
+          <form method="post" action="/payroll/export" class="row g-2">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <input type="hidden" name="cycle" value="<%= c.start %>">
+            <div class="col-md-4"><label class="form-label small" for="exFormat">File format</label>
+              <select class="form-select form-select-sm" id="exFormat" name="format">
+                <% exportFormats.forEach(function (f) { %><option value="<%= f.key %>"<%= f.key === defaultFormat ? ' selected' : '' %>><%= f.label %></option><% }) %>
+              </select></div>
+            <div class="col-md-3"><label class="form-label small" for="exChannel">Send by</label>
+              <select class="form-select form-select-sm" id="exChannel" name="channel">
+                <option value="whatsapp">WhatsApp</option>
+                <option value="email">Email</option>
+              </select></div>
+            <div class="col-md-5"><label class="form-label small" for="exTo">Send to</label>
+              <input class="form-control form-control-sm" id="exTo" name="to" value="<%= payrollSettings.ownerPhone %>" placeholder="Phone for WhatsApp, or an email address" autocomplete="off"></div>
+            <div class="col-12 d-flex align-items-center gap-2">
+              <span class="small text-muted">Type the recipient's email when choosing Email. You can send to the owner, the accountant or anyone else.</span>
+              <button class="btn btn-success ms-auto" type="submit"<%= report.guards.length ? '' : ' disabled' %>><i class="bi bi-send" aria-hidden="true"></i> Create file and send</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <section class="cardx mt-3" aria-labelledby="sendTitle">
+        <div class="cardx-h" id="sendTitle"><i class="bi bi-whatsapp" aria-hidden="true"></i> Send this cycle's hours</div>
+        <div class="cardx-b">
+          <p class="small mb-2">Creates WhatsApp text messages: <strong>one hours message per guard</strong> (their shifts and total hours)<% if (full) { %> and a <strong>pay summary for the owner</strong> (hours, overtime and estimated pay per guard)<% } else { %> and, if you want, an <strong>hours summary for the owner</strong> (each guard's total)<% } %>. You open and send each one from the company phone.</p>
+          <% if (t.notApproved) { %><p class="small text-danger-emphasis mb-2"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> <%= t.notApproved %> shift<%= t.notApproved === 1 ? ' is' : 's are' %> not approved; the messages will say so.</p><% } %>
+          <form method="post" action="/payroll/messages" class="d-flex flex-wrap gap-2 align-items-center">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <input type="hidden" name="cycle" value="<%= c.start %>">
+            <div class="form-check m-0">
+              <input class="form-check-input" type="checkbox" id="incGuards" name="guards" value="true">
+              <label class="form-check-label small" for="incGuards">Each guard's hours (optional, goes to guards)</label>
+            </div>
+            <div class="form-check m-0">
+              <input class="form-check-input" type="checkbox" id="incOwner" name="owner" value="true" checked>
+              <label class="form-check-label small" for="incOwner"><%= full ? 'Owner pay summary' : 'Owner hours summary' %></label>
+            </div>
+            <button class="btn btn-success ms-auto" type="submit"<%= report.guards.length ? '' : ' disabled' %>><i class="bi bi-chat-text" aria-hidden="true"></i> Prepare messages</button>
+          </form>
+        </div>
+      </section>
+    </div>
+    <div class="col-lg-5">
+      <section class="cardx" aria-labelledby="ownerTitle" id="owner">
+        <div class="cardx-h" id="ownerTitle"><i class="bi bi-person-badge" aria-hidden="true"></i> Owner's WhatsApp</div>
+        <div class="cardx-b">
+          <form method="post" action="/payroll/settings" class="row g-2">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <input type="hidden" name="cycle" value="<%= c.start %>">
+            <div class="col-sm-6"><label class="form-label small" for="ownerName">Name</label>
+              <input class="form-control form-control-sm" id="ownerName" name="owner_name" value="<%= payrollSettings.ownerName %>" autocomplete="name"></div>
+            <div class="col-sm-6"><label class="form-label small" for="ownerPhone">WhatsApp number</label>
+              <input class="form-control form-control-sm" id="ownerPhone" name="owner_phone" value="<%= payrollSettings.ownerPhone %>" inputmode="tel" autocomplete="tel" placeholder="604 555 0101"></div>
+            <div class="col-12 d-flex align-items-center gap-2">
+              <% if (!payrollSettings.ownerPhone) { %><span class="small text-muted">Not set: the owner summary will have no WhatsApp link (you can still copy it).</span><% } %>
+              <button class="btn btn-sm btn-outline-primary ms-auto" type="submit">Save</button>
+            </div>
+          </form>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <% if (messages.length) { %>
+  <section class="mt-4" id="messages" aria-labelledby="msgTitle">
+    <h2 class="h5" id="msgTitle">Messages ready to send (<%= messages.length %>)</h2>
+    <p class="small text-muted">Tap <strong>Open WhatsApp</strong> on each, send it, then <strong>Mark sent</strong>. They also stay under Messages.</p>
+    <div class="vstack gap-2">
+      <% messages.forEach(function (r) { %><%- include('../../partials/ui/message-card', { r: r }) %><% }) %>
+    </div>
+  </section>
+  <% } %>
+</div>

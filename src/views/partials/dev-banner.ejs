@@ -1,0 +1,3 @@
+<% if (locals.isDev && locals.org && locals.tenantSource === 'query') { %>
+<div class="dev-banner" role="note">Dev mode: company chosen with <code>?org=<%= org.slug %></code>. <a href="/?org=">Clear</a></div>
+<% } %>

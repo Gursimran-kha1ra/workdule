@@ -1,0 +1,64 @@
+<% const s = clock.shift; %>
+<% if (can('me.clock')) { %>
+<section class="clock-card<%= clock.state === 'in' ? ' is-in' : '' %>" aria-labelledby="clockH">
+  <h1 class="h6 text-uppercase text-muted mb-2" id="clockH">Time clock</h1>
+  <% if (clock.state === 'none') { %>
+    <p class="mb-0">No shift to clock in to right now.</p>
+  <% } else { %>
+    <div class="fw-semibold fs-5"><%= s.range || (String(s.start_time).slice(0,5) + '–' + String(s.end_time).slice(0,5)) %></div>
+    <div><%= s.position_name %> · <%= s.site_name %> · <%= fmt.dowDdMon(s.date) %></div>
+    <% if (s.site_address) { %><div class="small text-muted"><i class="bi bi-geo-alt" aria-hidden="true"></i> <%= s.site_address %></div><% } %>
+    <% if (clock.state === 'upcoming') { %>
+      <p class="small text-muted mt-2 mb-0">You can clock in from 30 minutes before the start.</p>
+    <% } else { %>
+      <% if (clock.state === 'in') { %><p class="mt-2 mb-2"><span class="badge text-bg-success">Clocked in <%= clock.inAt %></span></p><% } %>
+      <% if (clockMessage) { %><div class="alert alert-warning mt-2 mb-2 small" role="alert"><%= clockMessage %></div><% } %>
+      <form method="post" action="/me/clock" data-clock-form class="mt-2">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <input type="hidden" name="action" value="<%= clock.state === 'in' ? 'out' : 'in' %>">
+        <input type="hidden" name="lat" value="<%= locals.lastPos ? lastPos.lat : '' %>">
+        <input type="hidden" name="lng" value="<%= locals.lastPos ? lastPos.lng : '' %>">
+        <input type="hidden" name="accuracy" value="<%= locals.lastPos ? lastPos.accuracy : '' %>">
+        <% if (askReason) { %>
+          <label class="form-label small fw-semibold" for="f_reason">Not at the site, or location not working? Ask the office to approve:</label>
+          <textarea class="form-control mb-2" id="f_reason" name="reason" rows="2" required placeholder="e.g. Gate is 80 m from the pin; phone GPS not working"></textarea>
+          <button class="btn btn-warning w-100 btn-lg" type="submit" data-keep-position>Send clock-in for approval</button>
+          <button class="btn btn-link w-100" type="submit" formnovalidate name="retry" value="1" data-retry>Try my location again</button>
+        <% } else { %>
+          <button class="btn <%= clock.state === 'in' ? 'btn-danger' : 'btn-success' %> w-100 btn-lg" type="submit"><i class="bi bi-<%= clock.state === 'in' ? 'stop-circle' : 'play-circle' %>" aria-hidden="true"></i> <%= clock.state === 'in' ? 'Clock out' : 'Clock in' %></button>
+        <% } %>
+        <div class="small text-muted mt-2" data-clock-status aria-live="polite">Workdule checks that you are at the site. Allow location when your phone asks.</div>
+      </form>
+      <noscript><div class="alert alert-danger small mt-2">Clocking in needs JavaScript and your location.</div></noscript>
+    <% } %>
+  <% } %>
+</section>
+<% } %>
+
+<h2 class="h5 mt-3 mb-1">My shifts</h2>
+<p class="small text-muted">Published shifts for the next 4 weeks. Tap “Acknowledge” so the office knows you've seen them.</p>
+<% if (!currentUser.guard_id) { %>
+  <div class="alert alert-warning">Your login is not linked to a guard record yet. Ask your office.</div>
+<% } else if (!shifts.length) { %>
+  <div class="m-card text-muted">No published shifts coming up.</div>
+<% } else { let last = null; shifts.forEach(function (x, i) { %>
+  <% if (x.date !== last) { last = x.date; %><h3 class="m-day"><%= x.date === today ? 'Today · ' : '' %><%= fmt.dayLong(x.date) %></h3><% } %>
+  <article class="m-card" style="--c:<%= x.position_color %>;--i:<%= Math.min(i, 10) %>">
+    <div class="d-flex justify-content-between align-items-start gap-2">
+      <div>
+        <div class="when"><%= x.range %> <span class="text-muted fw-normal">· <%= fmt.hours(x.hours) %> h</span></div>
+        <div><%= x.position_name %> · <%= x.site_name %></div>
+        <% if (x.site_address) { %><div class="small text-muted"><i class="bi bi-geo-alt" aria-hidden="true"></i> <%= x.site_address %></div><% } %>
+        <% if (x.inAt) { %><div class="small mt-1"><span class="badge text-bg-light">In <%= x.inAt %><%= x.outAt ? ' · Out ' + x.outAt : '' %></span><% if (x.entry_status === 'pending') { %> <span class="badge text-bg-warning">waiting for approval</span><% } %></div><% } %>
+      </div>
+      <% if (x.acknowledged_at) { %>
+        <span class="badge text-bg-success-subtle text-success-emphasis"><i class="bi bi-check2" aria-hidden="true"></i> Acknowledged</span>
+      <% } else { %>
+        <form method="post" action="/me/shifts/<%= x.id %>/ack" class="m-0">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <button class="btn btn-sm btn-primary" type="submit">Acknowledge<span class="visually-hidden">: <%= fmt.dayLong(x.date) %> <%= x.range %></span></button>
+        </form>
+      <% } %>
+    </div>
+  </article>
+<% }) } %>

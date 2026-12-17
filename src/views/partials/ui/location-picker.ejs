@@ -1,0 +1,26 @@
+<%# Site clock-in location: map pin + radius. Fields: latitude, longitude, geofence_radius_m, location_source. %>
+<% const v = values || {}; const e = errors || {}; const r = v.geofence_radius_m || 50; %>
+<% const mp = locals.maps || {}; %>
+<fieldset class="loc-picker mb-3" data-location-picker aria-describedby="locHelp"<% if (mp.suggest) { %> data-suggest="1"<% } %><% if (mp.satelliteKey) { %> data-gkey="<%= mp.satelliteKey %>"<% } %>>
+  <legend class="form-label fs-6 fw-semibold">Clock-in location</legend>
+  <p id="locHelp" class="form-text mt-0">Guards can clock in only within the radius. Best: stand at the gate or guard post and press <strong>Use my current location</strong>. Check the pin on the map: an address lookup can land on the street, not the post.</p>
+  <div class="d-flex flex-wrap gap-2 mb-2">
+    <button class="btn btn-sm btn-outline-primary" type="button" data-geo-address><i class="bi bi-search" aria-hidden="true"></i> Find from address</button>
+    <button class="btn btn-sm btn-outline-primary" type="button" data-geo-device><i class="bi bi-crosshair" aria-hidden="true"></i> Use my current location</button>
+    <button class="btn btn-sm btn-outline-secondary" type="button" data-geo-clear>Clear</button>
+  </div>
+  <div class="small mb-2" data-geo-status aria-live="polite"></div>
+  <div class="site-map<%= mp.satelliteKey ? ' site-map-lg' : '' %>" data-map role="application" aria-label="Map: click to place the site pin, drag the pin to adjust"></div>
+  <% if (mp.satelliteKey) { %><div class="form-text">Satellite view: zoom in and drag the pin onto the gate or guard booth itself.</div><% } %>
+  <div class="row g-2 mt-1">
+    <div class="col-sm-4"><label class="form-label small" for="f_latitude">Latitude</label>
+      <input class="form-control form-control-sm<%= e.latitude ? ' is-invalid' : '' %>" id="f_latitude" name="latitude" type="number" step="any" inputmode="decimal" value="<%= v.latitude == null ? '' : v.latitude %>"></div>
+    <div class="col-sm-4"><label class="form-label small" for="f_longitude">Longitude</label>
+      <input class="form-control form-control-sm<%= e.longitude ? ' is-invalid' : '' %>" id="f_longitude" name="longitude" type="number" step="any" inputmode="decimal" value="<%= v.longitude == null ? '' : v.longitude %>"></div>
+    <div class="col-sm-4"><label class="form-label small" for="f_geofence_radius_m">Radius: <output data-radius-out><%= r %></output> m</label>
+      <input class="form-range" id="f_geofence_radius_m" name="geofence_radius_m" type="range" min="10" max="50" step="5" value="<%= r %>" aria-describedby="radiusHelp">
+      <div id="radiusHelp" class="form-text">Phone GPS is often 5–20 m off; under 30 m expect approval requests.</div></div>
+  </div>
+  <input type="hidden" name="location_source" value="<%= v.location_source || '' %>">
+  <% if (e.latitude || e.longitude || e.geofence_radius_m) { %><div class="invalid-feedback d-block"><%= e.latitude || e.longitude || e.geofence_radius_m %></div><% } %>
+</fieldset>

@@ -1,0 +1,35 @@
+<%# Payroll: the cycle to pay. %>
+<% const c = payReport.cycle, t = payReport.totals; const h2 = function (h) { return String(Math.round(h * 100) / 100); }; %>
+<section aria-labelledby="payH" class="mb-4">
+  <h2 class="h5 mb-2" id="payH"><i class="bi bi-cash-stack" aria-hidden="true"></i> Payroll: cycle <%= fmt.dayMonth(c.start) %> – <%= fmt.dayMonth(c.end) %></h2>
+  <div class="row g-3 mb-3">
+    <div class="col-6 col-lg-3"><%- include('../../partials/ui/kpi', { k: { label: 'Guards with hours', value: t.guards } }) %></div>
+    <div class="col-6 col-lg-3"><%- include('../../partials/ui/kpi', { k: { label: 'Total hours', value: t.hours, decimals: 2 } }) %></div>
+    <div class="col-6 col-lg-3"><%- include('../../partials/ui/kpi', { k: { label: 'Shifts not approved', value: t.notApproved, tone: t.notApproved ? 'bad' : '' } }) %></div>
+    <div class="col-6 col-lg-3"><%- include('../../partials/ui/kpi', { k: { label: 'Questions open', value: asked.length, tone: asked.length ? 'warn' : '' } }) %></div>
+  </div>
+  <div class="d-flex flex-wrap gap-2 mb-3">
+    <a class="btn btn-primary" href="/payroll?cycle=<%= c.start %>"><i class="bi bi-cash-stack" aria-hidden="true"></i> Open payroll for this cycle</a>
+    <a class="btn btn-outline-secondary" href="/timeclock?from=<%= c.start %>&to=<%= c.end %>">Check hours on Time clock</a>
+  </div>
+  <% if (t.notApproved) { %><p class="small text-danger-emphasis">The scheduler still has to approve <%= t.notApproved %> shift<%= t.notApproved === 1 ? '' : 's' %> in this cycle. Until then they count at scheduled times.</p><% } %>
+  <div class="row g-3">
+    <div class="col-lg-6">
+      <section class="cardx h-100" aria-labelledby="askedH">
+        <h3 class="cardx-h h6 m-0" id="askedH">Waiting for the scheduler (<%= asked.length %>)</h3>
+        <% if (asked.length) { %><ul class="list-group list-group-flush">
+          <% asked.slice(0, 8).forEach(function (q) { %><li class="list-group-item small"><strong><%= q.guard_name %></strong> · <%= fmt.dowDdMon(q.date) %> · <%= q.site_name %><div class="text-muted">“<%= q.note %>”</div></li><% }) %>
+        </ul><% } else { %><div class="cardx-b text-muted small">No open questions. To ask one, open Time clock and use “Ask to verify” on a shift.</div><% } %>
+      </section>
+    </div>
+    <div class="col-lg-6">
+      <section class="cardx h-100" aria-labelledby="ansH">
+        <h3 class="cardx-h h6 m-0" id="ansH">Answered</h3>
+        <% if (answered.length) { %><ul class="list-group list-group-flush">
+          <% answered.forEach(function (q) { %><li class="list-group-item small"><strong><%= q.guard_name %></strong> · <%= fmt.dowDdMon(q.date) %> · <%= q.site_name %>
+            <div class="text-muted">You asked: “<%= q.note %>”</div><div><i class="bi bi-reply" aria-hidden="true"></i> <%= q.answer %><%= q.answered_by ? ' (' + q.answered_by + ')' : '' %></div></li><% }) %>
+        </ul><% } else { %><div class="cardx-b text-muted small">Nothing yet.</div><% } %>
+      </section>
+    </div>
+  </div>
+</section>

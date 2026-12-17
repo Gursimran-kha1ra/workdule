@@ -1,0 +1,40 @@
+<div class="page view-enter">
+  <%- include('../../partials/ui/page-head', { h: { title: title, sub: role && role.kind === 'builtin' ? 'A built-in role: your changes apply to your company only. "Back to default" undoes them.' : 'A role your company made, for example HR or Dispatcher.' } }) %>
+  <div class="cardx form-narrow">
+    <form class="cardx-b" method="post" action="<%= role ? '/roles/' + role.key : '/roles' %>">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <% if (error) { %><div class="alert alert-danger" role="alert"><%= error %></div><% } %>
+      <div class="mb-3">
+        <label class="form-label fw-semibold" for="f_label">Name</label>
+        <input class="form-control" id="f_label" name="label" maxlength="60" required value="<%= values.label %>" placeholder="e.g. HR">
+      </div>
+      <fieldset class="mb-3">
+        <legend class="form-label fs-6 fw-semibold">Which records</legend>
+        <div class="form-check"><input class="form-check-input" type="radio" name="scope" id="sc_all" value="all"<%= values.scope !== 'own_sites' ? ' checked' : '' %>><label class="form-check-label" for="sc_all">All sites</label></div>
+        <div class="form-check"><input class="form-check-input" type="radio" name="scope" id="sc_own" value="own_sites"<%= values.scope === 'own_sites' ? ' checked' : '' %>><label class="form-check-label" for="sc_own">Only the sites they look after (set per user, like Supervisors)</label></div>
+      </fieldset>
+      <% groups.forEach(function (g) { %>
+      <fieldset class="mb-3 perm-group">
+        <legend class="form-label fs-6 fw-semibold mb-1"><%= g.label %><% if (!g.on) { %> <span class="badge text-bg-light border">not in your plan</span><% } %></legend>
+        <% g.perms.forEach(function (p) { const id = 'p_' + p.key.replace(/\W/g, '_'); const self = p.key.indexOf('me.') === 0; const allowed = isOwner || self || mine.has(p.key); %>
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" name="perms" value="<%= p.key %>" id="<%= id %>"<%= values.perms.has(p.key) ? ' checked' : '' %><%= allowed ? '' : ' disabled' %>>
+            <label class="form-check-label" for="<%= id %>"><%= p.label %><% if (!allowed) { %> <span class="small text-muted">(you don't have this)</span><% } %></label>
+            <% if (!allowed && values.perms.has(p.key)) { %><input type="hidden" name="perms" value="<%= p.key %>"><% } %>
+          </div>
+        <% }) %>
+      </fieldset>
+      <% }) %>
+      <div class="d-flex gap-2 mt-4">
+        <button class="btn btn-primary" type="submit">Save</button>
+        <a class="btn btn-light" href="/roles">Cancel</a>
+      </div>
+    </form>
+  </div>
+  <% if (role) { %>
+  <form class="mt-3" method="post" action="/roles/<%= role.key %>/reset" data-confirm="<%= role.kind === 'custom' ? 'Delete this role?' : 'Put this role back to the default permissions?' %>">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <button class="btn btn-outline-danger btn-sm" type="submit"><i class="bi bi-<%= role.kind === 'custom' ? 'trash' : 'arrow-counterclockwise' %>" aria-hidden="true"></i> <%= role.kind === 'custom' ? 'Delete role' : 'Back to default' %></button>
+  </form>
+  <% } %>
+</div>

@@ -1,0 +1,5 @@
+<script<%- locals.nonceAttr || "" %> src="/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+<script<%- locals.nonceAttr || "" %> type="module" src="/js/app.js"></script>
+<% if (locals.currentUser && locals.menu && typeof can === 'function' && can('timeclock.approve')) { %><script<%- locals.nonceAttr || "" %> type="module" src="/js/features/alerts.js"></script>
+<% } %><% (locals.pageScripts || []).forEach(function (src) { %><script<%- locals.nonceAttr || "" %> type="module" src="<%= src %>"></script>
+<% }) %>

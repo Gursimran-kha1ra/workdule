@@ -1,0 +1,11 @@
+/* Design tokens (from the approved prototype). An organization re-brands by changing --brand,
+   which the layout sets from organizations.brand_color. */
+:root {
+  --brand: #1f3864; --brand-2: #2d5aa0; --brand-ink: #ffffff;
+  --nav-bg: #1d2733; --nav-ink: #c9d3df; --nav-active: #ffffff; --nav-accent: #62a0ff;
+  --surface: #ffffff; --canvas: #f3f5f8; --line: #e2e7ee; --ink: #1b2430; --muted: #5f6b7a;
+  --danger: #c0352b; --warn: #9a5b00; --ok: #1f7a4d; --focus: #f5b400;
+  --radius: 10px; --row-h: 64px; --side-w: 264px; --name-w: 210px;
+  --ease: cubic-bezier(.2,.7,.2,1);
+  --font: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}

@@ -1,0 +1,7 @@
+<div class="page view-enter">
+  <%- include('../../partials/ui/page-head', { h: { title: 'Dashboard', sub: (show.ops || show.clients ? 'Week of ' + fmt.dayMonth(start) + ' – ' + fmt.dayMonth(end) + ' · ' : '') + org.name + ' · ' + roleLabel(currentUser.role),
+       actions: show.ops ? [{ href: '/schedule?week=' + start, label: 'Open schedule', icon: 'calendar3', kind: 'outline-primary' }] : [] } }) %>
+  <% if (show.ops) { %><%- include('_ops') %><% } %>
+  <% if (show.payroll) { %><%- include('_payroll') %><% } %>
+  <% if (show.clients) { %><%- include('_clients') %><% } %>
+</div>

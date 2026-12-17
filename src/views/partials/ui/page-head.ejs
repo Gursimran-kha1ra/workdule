@@ -1,0 +1,9 @@
+<%# include('partials/ui/page-head', { h: { title, sub, actions: [{ href, label, icon, kind }] } }) %>
+<div class="page-head">
+  <div><h1><%= h.title %></h1><% if (h.sub) { %><div class="sub"><%= h.sub %></div><% } %></div>
+  <% if (h.actions && h.actions.length) { %>
+  <div class="actions">
+    <% h.actions.forEach(function (a) { %><a class="btn btn-<%= a.kind || 'primary' %>" href="<%= a.href %>"><% if (a.icon) { %><i class="bi bi-<%= a.icon %>" aria-hidden="true"></i> <% } %><%= a.label %></a><% }) %>
+  </div>
+  <% } %>
+</div>

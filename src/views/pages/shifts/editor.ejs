@@ -1,0 +1,186 @@
+<%#
+  Two-pane shift editor. Rendered inside the grid's modal (fragment) or as a full page.
+  Left: the shift. Right: notes & post orders, tasks, history.
+%>
+<% const v = values || {}; const id = shift ? shift.id : null;
+   const action = id ? '/shifts/' + id : '/shifts';
+   const groups = {}; positions.forEach(function (p) { const g = p.group_name || 'Other'; (groups[g] = groups[g] || []).push(p); });
+   const siteById = {}; sites.forEach(function (s) { siteById[s.id] = s; });
+   const curSite = siteById[v.site_id];
+   const guardOpts = guards.filter(function (g) { return g.status === 'active' || g.id === v.guard_id; });
+   const sevIcon = { error: 'x-octagon-fill text-danger', warning: 'exclamation-triangle-fill text-warning', info: 'info-circle text-secondary' }; %>
+<div class="editor" data-editor data-shift="<%= id || '' %>">
+  <div class="editor-grid">
+    <form class="editor-main" method="post" action="<%= action %>" novalidate data-editor-form>
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div class="d-flex align-items-center gap-2 mb-3 flex-wrap">
+        <% if (shift) { %>
+          <span class="badge <%= shift.status === 'draft' ? 'text-bg-warning' : shift.status === 'cancelled' ? 'text-bg-secondary' : 'text-bg-success' %> text-uppercase"><%= shift.status %></span>
+          <% if (shift.label_original) { %><span class="small text-muted">Roster label: “<%= shift.label_original %>”</span><% } %>
+        <% } else { %><span class="badge text-bg-warning">NEW · DRAFT</span><span class="small text-muted">Guards see it only after you publish.</span><% } %>
+      </div>
+
+      <% if (errors._form) { %><div class="alert alert-danger" role="alert"><%= errors._form %></div><% } %>
+      <% if (issues.length) { %>
+      <div class="alert <%= issues.some(function (i) { return i.severity === 'error'; }) ? 'alert-danger' : 'alert-warning' %>" role="alert" data-issues>
+        <div class="fw-semibold mb-1"><%= needsConfirm ? 'Check before saving' : 'Saved with these warnings' %></div>
+        <ul class="mb-2 ps-3 small"><% issues.forEach(function (i) { %><li><i class="bi bi-<%= sevIcon[i.severity] %>" aria-hidden="true"></i> <%= i.text %></li><% }) %></ul>
+        <% if (needsConfirm) { %><div class="small">Fix it, or choose <strong>Save anyway</strong> below. Your choice is kept in the shift's history.</div><% } %>
+      </div>
+      <% } %>
+
+      <fieldset<% if (readOnly) { %> disabled<% } %>>
+        <legend class="visually-hidden">Shift details</legend>
+        <div class="time-strip">
+          <div><label class="form-label" for="f_date">Date</label>
+            <input class="form-control<%= errors.date ? ' is-invalid' : '' %>" type="date" id="f_date" name="date" value="<%= v.date %>" required aria-required="true"<% if (errors.date) { %> aria-invalid="true" aria-describedby="f_date_err"<% } %>>
+            <% if (errors.date) { %><div id="f_date_err" class="invalid-feedback d-block"><%= errors.date %></div><% } %></div>
+          <div><label class="form-label" for="f_start_time">From</label>
+            <input class="form-control<%= errors.start_time ? ' is-invalid' : '' %>" type="time" id="f_start_time" name="start_time" value="<%= v.start_time %>" required aria-required="true" step="300"></div>
+          <div><label class="form-label" for="f_end_time">To <span class="next-day badge text-bg-info" data-next-day hidden>next day</span></label>
+            <input class="form-control<%= errors.end_time ? ' is-invalid' : '' %>" type="time" id="f_end_time" name="end_time" value="<%= v.end_time %>" required aria-required="true" step="300"<% if (errors.end_time) { %> aria-invalid="true" aria-describedby="f_end_err"<% } %>>
+            <% if (errors.end_time) { %><div id="f_end_err" class="invalid-feedback d-block"><%= errors.end_time %></div><% } %></div>
+          <div><label class="form-label" for="f_break_min">Unpaid break</label>
+            <div class="input-group"><input class="form-control" type="number" id="f_break_min" name="break_min" min="0" max="600" step="5" value="<%= v.break_min || 0 %>" inputmode="numeric"><span class="input-group-text">min</span></div></div>
+          <div class="hours-out"><span class="form-label d-block">Hours</span><output class="fs-5 fw-semibold" data-hours aria-live="polite">–</output></div>
+        </div>
+
+        <div class="row g-3 mt-1">
+          <div class="col-md-6">
+            <%- include('../../partials/ui/select', { s: { name: 'site_id', label: 'Site', required: true, value: v.site_id, error: errors.site_id,
+                 options: sites.map(function (s) { return { value: s.id, label: s.name + (s.active ? '' : ' (inactive)') }; }) } }) %>
+            <div class="small text-muted mt-n2 mb-3" data-client-caption>Client: <%= curSite ? curSite.client_name : '—' %></div>
+          </div>
+          <div class="col-md-6">
+            <div class="mb-3">
+              <label class="form-label" for="f_position_id">Position <span class="text-danger" aria-hidden="true">*</span></label>
+              <div class="input-group">
+                <span class="input-group-text"><span class="dot" data-position-dot style="background:<%= (positions.find(function (p) { return p.id === v.position_id; }) || {}).color || '#ccc' %>" aria-hidden="true"></span></span>
+                <select class="form-select<%= errors.position_id ? ' is-invalid' : '' %>" id="f_position_id" name="position_id" required aria-required="true"<% if (errors.position_id) { %> aria-invalid="true"<% } %>>
+                  <option value="">Choose…</option>
+                  <% Object.keys(groups).forEach(function (g) { %><optgroup label="<%= g %>">
+                    <% groups[g].filter(function (p) { return p.active || p.id === v.position_id; }).forEach(function (p) { %><option value="<%= p.id %>" data-color="<%= p.color %>"<%= p.id === v.position_id ? ' selected' : '' %>><%= p.name %></option><% }) %>
+                  </optgroup><% }) %>
+                </select>
+              </div>
+              <% if (errors.position_id) { %><div class="invalid-feedback d-block"><%= errors.position_id %></div><% } %>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="mb-3">
+              <label class="form-label" for="f_guard_id">Guard</label>
+              <select class="form-select<%= errors.guard_id ? ' is-invalid' : '' %>" id="f_guard_id" name="guard_id" aria-describedby="f_guard_help">
+                <option value="">Open shift (nobody yet)</option>
+                <% guardOpts.forEach(function (g) { %><option value="<%= g.id %>"<%= g.id === v.guard_id ? ' selected' : '' %>><%= g.name %><%= g.status !== 'active' ? ' (inactive)' : '' %></option><% }) %>
+              </select>
+              <div id="f_guard_help" class="form-text">Double bookings, long stretches and short rest are checked when you save.</div>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <%- include('../../partials/ui/select', { s: { name: 'team_id', label: 'Team', value: v.team_id, options: teams.map(function (t) { return { value: t.id, label: t.name }; }) } }) %>
+          </div>
+          <div class="col-12">
+            <%- include('../../partials/ui/field', { f: { name: 'description', label: 'Remark', value: v.description, error: errors.description,
+                 help: 'Shown in the manager summary, e.g. "extended 1 h, manager arrived late".' } }) %>
+          </div>
+        </div>
+
+        <% if (showRates) { %>
+        <section class="rate-box" aria-labelledby="rateH" data-rate-box>
+          <h3 class="h6" id="rateH"><i class="bi bi-cash-coin" aria-hidden="true"></i> Pay rate <span class="small text-muted fw-normal">(owners and admins only)</span></h3>
+          <dl class="rate-grid">
+            <div><dt>Site rate</dt><dd data-r="site">—</dd></div>
+            <div><dt>Guard rate</dt><dd data-r="guard">—</dd></div>
+            <div><dt>Shift pays</dt><dd data-r="winner" class="fw-semibold">—</dd></div>
+            <div><dt>Client bill</dt><dd data-r="bill">—</dd></div>
+            <div><dt>Margin / h</dt><dd data-r="margin">—</dd></div>
+          </dl>
+          <%- include('../../partials/ui/field', { f: { name: 'rate_override', label: 'Override pay rate', type: 'money', value: v.rate_override, error: errors.rate_override,
+               help: 'Leave empty to use the higher of site and guard rate. Frozen when the shift is published.' } }) %>
+          <% if (shift && shift.pay_rate_snapshot != null) { %><div class="small text-muted">Frozen at publish: <%= fmt.money(shift.pay_rate_snapshot) %> pay, <%= fmt.money(shift.bill_rate_snapshot) %> bill.</div><% } %>
+          <script type="application/json" data-rate-data><%- JSON.stringify(rateData).replace(/</g, '\\u003c') %></script>
+        </section>
+        <% } %>
+      </fieldset>
+
+      <% if (needsConfirm) { %><input type="hidden" name="confirm" value="1"><% } %>
+      <div class="editor-actions">
+        <% if (!readOnly) { %>
+          <button class="btn btn-primary" type="submit"><%= needsConfirm ? 'Save anyway' : 'Save' %></button>
+        <% } %>
+        <a class="btn btn-light" href="<%= backHref %>" data-bs-dismiss="modal">Close</a>
+        <% if (shift && !readOnly) { %>
+          <a class="btn btn-outline-secondary ms-auto" href="/shifts/new?from=<%= shift.id %>" data-editor-open="/shifts/new?from=<%= shift.id %>"><i class="bi bi-copy" aria-hidden="true"></i> Duplicate</a>
+        <% } %>
+      </div>
+    </form>
+    <% if (shift && !readOnly) { %>
+    <form method="post" action="/shifts/<%= shift.id %>/remove" class="editor-remove" data-confirm="<%= shift.status === 'draft' ? 'Delete this draft shift?' : 'Cancel this published shift? The guard will be told when you publish.' %>" data-editor-action>
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <button class="btn btn-outline-danger btn-sm" type="submit"><i class="bi bi-trash" aria-hidden="true"></i> <%= shift.status === 'draft' ? 'Delete draft' : 'Cancel shift' %></button>
+    </form>
+    <% } %>
+
+    <aside class="editor-side" aria-label="Shift notes, tasks and history">
+      <ul class="nav nav-tabs" role="tablist">
+        <li class="nav-item" role="presentation"><button class="nav-link active" id="tab-notes" data-bs-toggle="tab" data-bs-target="#pane-notes" type="button" role="tab" aria-controls="pane-notes" aria-selected="true">Notes</button></li>
+        <li class="nav-item" role="presentation"><button class="nav-link" id="tab-tasks" data-bs-toggle="tab" data-bs-target="#pane-tasks" type="button" role="tab" aria-controls="pane-tasks" aria-selected="false">Tasks <% if (tasks.length) { %><span class="badge text-bg-light"><%= tasks.filter(function (t) { return !t.done; }).length %></span><% } %></button></li>
+        <li class="nav-item" role="presentation"><button class="nav-link" id="tab-history" data-bs-toggle="tab" data-bs-target="#pane-history" type="button" role="tab" aria-controls="pane-history" aria-selected="false">History</button></li>
+      </ul>
+      <div class="tab-content pt-3">
+        <div class="tab-pane fade show active" id="pane-notes" role="tabpanel" aria-labelledby="tab-notes" tabindex="0">
+          <h3 class="h6">Post orders</h3>
+          <div class="post-orders small" data-post-orders><%= curSite && curSite.post_orders ? curSite.post_orders : 'No post orders for this site yet.' %></div>
+          <% sites.forEach(function (s) { %><template data-post-orders-for="<%= s.id %>" data-client="<%= s.client_name %>"><%= s.post_orders || 'No post orders for this site yet.' %></template><% }) %>
+          <h3 class="h6 mt-3">Notes</h3>
+          <% if (!shift) { %><p class="small text-muted">Save the shift first to add notes.</p><% } else { %>
+            <ul class="list-unstyled small mb-2"><% notes.forEach(function (n) { %><li class="note"><div><%= n.body %></div><div class="text-muted"><%= n.user_name || 'Someone' %> · <%= fmt.dateTime(n.created_at) %></div></li><% }) %>
+              <% if (!notes.length) { %><li class="text-muted">No notes.</li><% } %></ul>
+            <% if (!readOnly) { %>
+            <form method="post" action="/shifts/<%= shift.id %>/notes" data-editor-action>
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <label for="noteBody" class="visually-hidden">New note</label>
+              <textarea id="noteBody" name="body" class="form-control form-control-sm mb-2" rows="2" placeholder="Add a note for this shift" required></textarea>
+              <button class="btn btn-sm btn-outline-primary" type="submit">Add note</button>
+            </form><% } %>
+          <% } %>
+        </div>
+        <div class="tab-pane fade" id="pane-tasks" role="tabpanel" aria-labelledby="tab-tasks" tabindex="0">
+          <% if (!shift) { %><p class="small text-muted">Save the shift first to add tasks.</p><% } else { %>
+            <ul class="list-unstyled mb-2">
+              <% tasks.forEach(function (t) { %>
+              <li class="d-flex align-items-start gap-2 mb-1">
+                <form method="post" action="/shifts/<%= shift.id %>/tasks/<%= t.id %>/toggle" data-editor-action class="m-0">
+                  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                  <button class="btn btn-sm p-0 border-0" type="submit" aria-pressed="<%= t.done %>" aria-label="<%= t.done ? 'Mark not done' : 'Mark done' %>: <%= t.text %>"<% if (readOnly) { %> disabled<% } %>><i class="bi bi-<%= t.done ? 'check-square-fill text-success' : 'square' %> fs-5" aria-hidden="true"></i></button>
+                </form>
+                <span class="<%= t.done ? 'text-decoration-line-through text-muted' : '' %>"><%= t.text %></span>
+              </li><% }) %>
+              <% if (!tasks.length) { %><li class="small text-muted">No tasks.</li><% } %>
+            </ul>
+            <% if (!readOnly) { %>
+            <form method="post" action="/shifts/<%= shift.id %>/tasks" class="d-flex gap-2" data-editor-action>
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <label for="taskText" class="visually-hidden">New task</label>
+              <input id="taskText" name="text" class="form-control form-control-sm" placeholder="e.g. Lock gate 3 at 23:00" required>
+              <button class="btn btn-sm btn-outline-primary" type="submit">Add</button>
+            </form><% } %>
+          <% } %>
+        </div>
+        <div class="tab-pane fade" id="pane-history" role="tabpanel" aria-labelledby="tab-history" tabindex="0">
+          <% if (!history.length) { %><p class="small text-muted">No changes yet.</p><% } %>
+          <ol class="list-unstyled small history">
+            <% history.forEach(function (h) { %>
+            <li>
+              <div><strong class="text-capitalize"><%= h.action %></strong> by <%= h.user_name || 'import' %><% if (h.user_role) { %> (<%= roleLabel(h.user_role) %>)<% } %></div>
+              <div class="text-muted"><%= fmt.dateTime(h.created_at) %><% if (h.announce) { %> · <%= h.announced_at ? 'guard told' : 'guard not told yet' %><% } %></div>
+              <% if (h.before && h.after && h.action === 'updated') { const keys = ['date','start_time','end_time','break_min','guard_id','site_id','position_id','description','rate_override'].filter(function (k) { return String(h.before[k]) !== String(h.after[k]); }); if (keys.length) { %>
+                <div>Changed: <%= keys.map(function (k) { return k.replace('_id', '').replace('_', ' '); }).join(', ') %></div><% } } %>
+              <% if (h.after && h.after._overridden) { %><div class="text-warning-emphasis">Saved despite: <%= h.after._overridden.join('; ') %></div><% } %>
+            </li><% }) %>
+          </ol>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>

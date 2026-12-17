@@ -1,0 +1,23 @@
+<h1 class="h5 mb-2">My profile</h1>
+<div class="m-card">
+  <dl class="mb-0 row small">
+    <dt class="col-5">Name</dt><dd class="col-7"><%= guard ? guard.name : currentUser.name %></dd>
+    <dt class="col-5">Login email</dt><dd class="col-7"><%= currentUser.email %></dd>
+    <% if (guard) { %>
+    <dt class="col-5">Phone</dt><dd class="col-7"><%= guard.phone || '—' %></dd>
+    <dt class="col-5">Licence expiry</dt><dd class="col-7"><%= guard.licence_expiry || '—' %></dd>
+    <dt class="col-5">My hourly rate</dt><dd class="col-7"><%= rate != null ? fmt.money(rate) : 'Site rate' %></dd>
+    <% } %>
+  </dl>
+  <p class="small text-muted mt-2 mb-0">Something wrong? Tell the office; they keep these details.</p>
+</div>
+<h2 class="h6 mt-3">Change password</h2>
+<div class="m-card">
+  <form method="post" action="/me/password" novalidate>
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <%- include('../../partials/ui/field', { f: { name: 'current', label: 'Current password', type: 'password', required: true, autocomplete: 'current-password', error: errors.current } }) %>
+    <%- include('../../partials/ui/field', { f: { name: 'password', label: 'New password', type: 'password', required: true, autocomplete: 'new-password', error: errors.password, help: 'At least 12 characters.' } }) %>
+    <%- include('../../partials/ui/field', { f: { name: 'confirm', label: 'Repeat new password', type: 'password', required: true, autocomplete: 'new-password', error: errors.confirm } }) %>
+    <button class="btn btn-primary w-100" type="submit">Change password</button>
+  </form>
+</div>

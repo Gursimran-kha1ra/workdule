@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en"<% if (locals.org) { %> style="--brand:<%= org.brand_color %>"<% } %>>
+<head><%- include('../partials/head') %></head>
+<body>
+<a href="#main" class="skip-link">Skip to main content</a>
+<%- include('../partials/dev-banner') %>
+<main id="main" tabindex="-1" class="auth"><div class="auth-card view-enter"><%- body %></div></main>
+<%- include('../partials/ui/toast') %>
+<%- include('../partials/scripts') %>
+</body>
+</html>

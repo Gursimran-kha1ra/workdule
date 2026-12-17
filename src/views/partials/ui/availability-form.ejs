@@ -1,0 +1,19 @@
+<%# Unavailability form, shared by the guard page and the office. include(..., { a: { action, values, errors, DOW } }) %>
+<% const v = a.values || {}; const e = a.errors || {}; const kind = v.kind || 'date'; %>
+<form method="post" action="<%= a.action %>" novalidate data-availability-form>
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <% if (e._form) { %><div class="alert alert-danger py-2"><%= e._form %></div><% } %>
+  <fieldset class="mb-2"><legend class="form-label fs-6">When</legend>
+    <div class="form-check form-check-inline"><input class="form-check-input" type="radio" name="kind" id="k_date" value="date"<%= kind === 'date' ? ' checked' : '' %>><label class="form-check-label" for="k_date">One date</label></div>
+    <div class="form-check form-check-inline"><input class="form-check-input" type="radio" name="kind" id="k_weekly" value="weekly"<%= kind === 'weekly' ? ' checked' : '' %>><label class="form-check-label" for="k_weekly">Every week</label></div>
+  </fieldset>
+  <div data-kind="date"><%- include('field', { f: { name: 'date', label: 'Date', type: 'date', value: v.date, error: e.date } }) %></div>
+  <div data-kind="weekly"><%- include('select', { s: { name: 'weekday', label: 'Day', value: v.weekday, error: e.weekday, options: a.DOW.slice(1).map(function (d, i) { return { value: i + 1, label: d }; }) } }) %></div>
+  <div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="all_day" id="f_all_day" value="1"<%= v.all_day || !v.start_time ? ' checked' : '' %>><label class="form-check-label" for="f_all_day">All day</label></div>
+  <div class="row g-2" data-times>
+    <div class="col-6"><%- include('field', { f: { name: 'start_time', label: 'From', type: 'time', value: v.start_time, error: e.start_time } }) %></div>
+    <div class="col-6"><%- include('field', { f: { name: 'end_time', label: 'To', type: 'time', value: v.end_time } }) %></div>
+  </div>
+  <%- include('field', { f: { name: 'reason', label: 'Reason (optional)', value: v.reason, help: 'e.g. school, second job, family' } }) %>
+  <button class="btn btn-primary w-100" type="submit">Save</button>
+</form>

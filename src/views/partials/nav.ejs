@@ -1,0 +1,58 @@
+<%# Top navigation. Items come from config/nav.js filtered by can(); nothing is hard-coded here.
+    Wide screens (>= 1200 px): icon-over-label bar. Narrower: a Menu button opens the same list in a side panel. %>
+<% const isActive = function (item) { return currentPath === item.href || currentPath.startsWith(item.href + '/'); }; %>
+<header class="app-nav">
+  <a class="app-brand" href="<%= menu[0] ? menu[0].href : '/' %>" aria-label="Workdule home">
+    <span class="logo" aria-hidden="true">W</span>
+    <span><strong>Workdule</strong><small><%= locals.org ? org.name : 'Platform admin' %></small></span>
+  </a>
+  <nav aria-label="Main" class="d-none d-xl-flex">
+    <ul class="app-menu">
+      <% menu.forEach(function (item) { %>
+      <li><a href="<%= item.href %>"<% if (isActive(item)) { %> aria-current="page"<% } %>><i class="bi bi-<%= item.icon %>" aria-hidden="true"></i><%= item.label %><% if (item.badge) { %><span class="nav-badge" data-nav-badge="<%= item.badge %>" hidden></span><% } %></a></li>
+      <% }) %>
+    </ul>
+  </nav>
+  <div class="right">
+    <button class="btn nav-menu-btn d-xl-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#navPanel" aria-controls="navPanel">
+      <i class="bi bi-list" aria-hidden="true"></i> Menu<span class="nav-badge" data-nav-badge-total hidden></span>
+    </button>
+    <div class="dropdown">
+      <button class="btn p-0 border-0" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Account menu for <%= currentUser.name %>">
+        <span class="avatar brand"><%= fmt.initials(currentUser.name) %></span>
+      </button>
+      <ul class="dropdown-menu dropdown-menu-end">
+        <li><h2 class="dropdown-header"><%= currentUser.name %><br><small><%= roleLabel(currentUser.role) %></small></h2></li>
+        <li><hr class="dropdown-divider"></li>
+        <li>
+          <form method="post" action="/logout" class="m-0">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <button class="dropdown-item" type="submit"><i class="bi bi-box-arrow-right" aria-hidden="true"></i> Sign out</button>
+          </form>
+        </li>
+      </ul>
+    </div>
+  </div>
+</header>
+<div class="offcanvas offcanvas-start nav-panel" tabindex="-1" id="navPanel" aria-labelledby="navPanelTitle">
+  <div class="offcanvas-header">
+    <h2 class="offcanvas-title h6 mb-0" id="navPanelTitle"><%= locals.org ? org.name : 'Workdule' %></h2>
+    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Close menu"></button>
+  </div>
+  <div class="offcanvas-body p-0">
+    <nav aria-label="Main (menu panel)">
+      <ul class="nav-panel-list">
+        <% menu.forEach(function (item) { %>
+        <li><a href="<%= item.href %>"<% if (isActive(item)) { %> aria-current="page"<% } %>><i class="bi bi-<%= item.icon %>" aria-hidden="true"></i><span><%= item.label %></span><% if (item.badge) { %><span class="nav-badge" data-nav-badge="<%= item.badge %>" hidden></span><% } %></a></li>
+        <% }) %>
+      </ul>
+    </nav>
+    <div class="nav-panel-foot">
+      <div class="small"><%= currentUser.name %> · <%= roleLabel(currentUser.role) %></div>
+      <form method="post" action="/logout" class="m-0">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button class="btn btn-sm btn-outline-light" type="submit"><i class="bi bi-box-arrow-right" aria-hidden="true"></i> Sign out</button>
+      </form>
+    </div>
+  </div>
+</div>

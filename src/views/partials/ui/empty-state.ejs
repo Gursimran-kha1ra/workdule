@@ -1,0 +1,7 @@
+<%# include('partials/ui/empty-state', { e: { icon, title, text, href, action } }) %>
+<div class="cardx text-center p-5">
+  <i class="bi bi-<%= e.icon || 'inbox' %> fs-1 text-muted" aria-hidden="true"></i>
+  <h2 class="h5 mt-3"><%= e.title %></h2>
+  <% if (e.text) { %><p class="text-muted mb-3"><%= e.text %></p><% } %>
+  <% if (e.href) { %><a class="btn btn-primary" href="<%= e.href %>"><%= e.action %></a><% } %>
+</div>
